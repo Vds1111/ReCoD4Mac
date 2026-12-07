@@ -74,5 +74,5 @@ The compiled app bundle will be generated at `build-mac/KisakCOD-MP-Launcher.app
 
 ## Credits
 
-- **[ReCoD4](https://github.com/DevZer0D4Y/ReCoD4))** — Base decompilation and Apple/Metal backend.
-- **[Bot Warfare](https://github.com/ineedbots/iw3-bot-warfare)** — Multiplayer bot AI and waypoint system.
+- **[ReCoD4](https://github.com/DevZer0D4Y/ReCoD4)** — Base decompilation and Apple/Metal backend.
+- **[Bot Warfare](https://github.com/ineedbots/iw3_bot_warfare)** — Multiplayer bot AI and waypoint system.
