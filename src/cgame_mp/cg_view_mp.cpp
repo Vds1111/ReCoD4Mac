@@ -1685,6 +1685,8 @@ void __cdecl DrawShellshockBlend(int32_t localClientNum)
         if (cgameGlob->shellshock.parms->screenBlend.type)
         {
             iassert(cgameGlob->shellshock.parms->screenBlend.type == SHELLSHOCK_VIEWTYPE_FLASHED);
+            { static int sf; if ((sf++ % 30) == 0) Com_Printf(CON_CHANNEL_SYSTEM, "[SHOCKDRAW] type=%i start=%i dur=%i\n", (int)cgameGlob->shellshock.parms->screenBlend.type, (int)cgameGlob->shellshock.startTime, (int)cgameGlob->shellshock.duration); }
+            { static int sf; if ((sf++ % 30) == 0) Com_Printf(CON_CHANNEL_SYSTEM, "[SHOCKDRAW] type=%i start=%i dur=%i\n", (int)cgameGlob->shellshock.parms->screenBlend.type, (int)cgameGlob->shellshock.startTime, (int)cgameGlob->shellshock.duration); }
             CG_DrawShellShockSavedScreenBlendFlashed(
                 localClientNum,
                 cgameGlob->shellshock.parms,

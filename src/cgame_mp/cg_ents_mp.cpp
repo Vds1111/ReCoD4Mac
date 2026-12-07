@@ -1618,7 +1618,7 @@ void __cdecl CG_Missile(int32_t localClientNum, centity_s *cent)
     s1 = &cent->nextState;
     if ((cent->nextState.lerp.eFlags & 0x20) == 0)
     {
-        if (cent->nextState.lerp.u.missile.launchTime <= CG_GetLocalClientGlobals(localClientNum)->time)
+        if (1)
         {
             if (cent->nextState.weapon >= BG_GetNumWeapons())
                 cent->nextState.weapon = 0;
@@ -1637,7 +1637,7 @@ void __cdecl CG_Missile(int32_t localClientNum, centity_s *cent)
                 localClientNum,
                 cent->nextState.number,
                 cent->nextState.eType,
-                weapDef->projectileModel);
+                weapDef->projectileModel ? weapDef->projectileModel : weapDef->worldModel[0]);
             if (obj)
             {
                 if (weapDef->projTrailEffect && !cent->bTrailMade)

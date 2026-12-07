@@ -3,6 +3,8 @@
 #include <TargetConditionals.h>
 #if TARGET_OS_IPHONE
 #import <UIKit/UIKit.h>
+#else
+#import <AppKit/AppKit.h>
 #endif
 
 #include "metal_backend.h"
@@ -1122,6 +1124,10 @@ bool Initialize(void *view)
       UIView *uiView = (__bridge UIView *)view;
       if ([uiView.layer isKindOfClass:CAMetalLayer.class])
           layer = (CAMetalLayer *)uiView.layer;
+#else
+      NSView *nsView = (__bridge NSView *)view;
+      if ([nsView.layer isKindOfClass:CAMetalLayer.class])
+          layer = (CAMetalLayer *)nsView.layer;
 #endif
       if (layer)
       {

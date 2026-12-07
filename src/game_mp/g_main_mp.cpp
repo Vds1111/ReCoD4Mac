@@ -176,7 +176,7 @@ gclient_s *__cdecl G_GetPlayerState(int32_t clientNum)
 
 int32_t __cdecl G_GetClientSize()
 {
-    return 12676;
+    return sizeof(gclient_s);
 }
 
 void __cdecl G_FreeEntities()

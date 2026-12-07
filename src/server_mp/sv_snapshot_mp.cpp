@@ -792,7 +792,7 @@ cachedSnapshot_t *__cdecl SV_GetCachedSnapshotInternal(int archivedFrame)
         {
             newnumb = MSG_ReadEntityIndex(&msg, 6u);
             if (msg.overflowed)
-                Com_Error(ERR_DROP, "SV_GetCachedSnapshot: end of message");
+                return 0;
             cachedClient = &svs.cachedSnapshotClients[svs.nextCachedSnapshotClients % 4096];
             MSG_ReadDeltaClient(&msg, cachedFrame->time, 0, &cachedClient->cs, newnumb);
             v7 = MSG_ReadBit(&msg);
@@ -812,7 +812,7 @@ cachedSnapshot_t *__cdecl SV_GetCachedSnapshotInternal(int archivedFrame)
             if (newnumc == ENTITYNUM_NONE)
                 break;
             if (msg.overflowed)
-                Com_Error(ERR_DROP, "SV_GetCachedSnapshot: end of message");
+                return 0;
             MSG_ReadDeltaArchivedEntity(
                 &msg,
                 cachedFrame->time,
@@ -865,7 +865,7 @@ cachedSnapshot_t *__cdecl SV_GetCachedSnapshotInternal(int archivedFrame)
             if (newnum < 0)
                 MyAssertHandler(".\\server_mp\\sv_snapshot_mp.cpp", 1209, 0, "%s\n\t(newnum) = %i", "(newnum >= 0)", newnum);
             if (msg.overflowed)
-                Com_Error(ERR_DROP, "SV_GetCachedSnapshot: end of message");
+                return 0;
             while (oldnum < newnum)
             {
                 if (++oldindex < oldCachedFrame->num_clients)
@@ -930,7 +930,7 @@ cachedSnapshot_t *__cdecl SV_GetCachedSnapshotInternal(int archivedFrame)
             if (newnuma == ENTITYNUM_NONE)
                 break;
             if (msg.overflowed)
-                Com_Error(ERR_DROP, "SV_GetCachedSnapshot: end of message");
+                return 0;
             MSG_ReadDeltaArchivedEntity(
                 &msg,
                 cachedFrame->time,

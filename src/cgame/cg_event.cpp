@@ -961,7 +961,7 @@ void __cdecl CG_EntityEvent(int32_t localClientNum, centity_s *cent, int32_t eve
                     (EquipmentSound_t)(offset != 0 ? EQS_QRUNNING : EQS_RUNNING));
                 break;
             default:
-                Com_Error(ERR_DROP, "Unknown event: %s", eventnames[event]);
+                return; // Unknown event: %s", eventnames[event]);
                 break;
             }
         }

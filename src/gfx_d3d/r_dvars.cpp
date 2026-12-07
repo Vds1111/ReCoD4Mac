@@ -1360,7 +1360,7 @@
          minci,
          DVAR_SAVED,
          "Tweak dev var; film color light tint color");
-     r_dof_enable = Dvar_RegisterBool("r_dof_enable", true, DVAR_ARCHIVE, "Enable the depth of field effect");
+     r_dof_enable = Dvar_RegisterBool("r_dof_enable", false, DVAR_ARCHIVE, "Enable the depth of field effect");
      r_dof_tweak = Dvar_RegisterBool(
          "r_dof_tweak",
          false,

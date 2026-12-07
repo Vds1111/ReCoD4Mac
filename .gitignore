@@ -71,3 +71,8 @@ __pycache__/
 *.orig
 *.bak
 *~
+
+build-mac/
+*.iwd
+*.ff
+.DS_Store

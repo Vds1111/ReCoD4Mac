@@ -1,3 +1,4 @@
+static void KisakApple_DrainMacInput();
 #include <TargetConditionals.h>
 #include <execinfo.h>
 #include <cstdlib>
@@ -409,6 +410,7 @@ void KisakApple_TouchEvent(int phase, float x, float y)
 
 void IN_Frame()
 {
+    KisakApple_DrainMacInput();
     KisakApple_ControllerFrame();
     std::vector<KisakTouch> touches;
     {
@@ -595,3 +597,41 @@ int KisakApple_RunEngine(const char *commandLine)
 
     return 0;
 }
+
+
+#include <mutex>
+#include <vector>
+struct KISMacInputEvt { int kind; int a; int b; int x; int y; };
+static std::mutex gMacInputMtx;
+static std::vector<KISMacInputEvt> gMacInputQueue;
+
+extern "C" void KisakApple_MacKeyEvent(int key, int down)
+{
+    std::lock_guard<std::mutex> lk(gMacInputMtx);
+    gMacInputQueue.push_back({1, key, down, 0, 0});
+}
+extern "C" void KisakApple_MacCharEvent(int ch)
+{
+    std::lock_guard<std::mutex> lk(gMacInputMtx);
+    gMacInputQueue.push_back({2, ch, 0, 0, 0});
+}
+extern "C" void KisakApple_MacMouseMove(int x, int y, int dx, int dy)
+{
+    std::lock_guard<std::mutex> lk(gMacInputMtx);
+    gMacInputQueue.push_back({3, dx, dy, x, y});
+}
+static void KisakApple_DrainMacInput()
+{
+    std::vector<KISMacInputEvt> batch;
+    {
+        std::lock_guard<std::mutex> lk(gMacInputMtx);
+        batch.swap(gMacInputQueue);
+    }
+    for (const auto &e : batch)
+    {
+        if (e.kind == 1) Sys_QueEvent(0, SE_KEY, e.a, e.b, 0, nullptr);
+        else if (e.kind == 2) Sys_QueEvent(0, SE_CHAR, e.a, 0, 0, nullptr);
+        else if (e.kind == 3) { float sx = (s_displayWidth > 0) ? ((float)cls.vidConfig.displayWidth / (float)s_displayWidth) : 1.0f; float sy = ((s_displayHeight > 0) ? ((float)cls.vidConfig.displayHeight / (float)s_displayHeight) : 1.0f) * 1.05f; CL_MouseEvent((int)(e.x * sx), (int)(e.y * sy), (int)(e.a * sx), (int)(e.b * sy)); }
+    }
+}
+

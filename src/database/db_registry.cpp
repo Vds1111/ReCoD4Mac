@@ -1652,6 +1652,12 @@ XAssetEntry *__cdecl DB_CreateDefaultEntry(XAssetType type, char *name)
     ++g_defaultAssetCount;
     newEntry = (XAssetEntry *)DB_AllocXAssetEntry(type, 0);
     DB_CloneXAssetInternal(&asset, &newEntry->asset);
+    Com_Printf(CON_CHANNEL_SYSTEM, "[DEFASSET] type=%s name=%s\n", g_assetNames[type], name);
+    if (type == ASSET_TYPE_FX && newEntry->asset.header.data)
+    {
+        FxEffectDef *fxd = (FxEffectDef *)newEntry->asset.header.data;
+        fxd->elemDefCountLooping = fxd->elemDefCountOneShot = fxd->elemDefCountEmission = 0;
+    }
     if (type == ASSET_TYPE_SOUND)
     {
         newEntry->asset.header.sound->count = 0;

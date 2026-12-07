@@ -643,6 +643,7 @@ void __cdecl CG_DrawScriptUsage(const ScreenPlacement *scrPlace)
 
 void CG_DrawVersion()
 {
+    return; // hide ver
     float v0; // [esp+1Ch] [ebp-48h]
     float v1; // [esp+20h] [ebp-44h]
     float x; // [esp+24h] [ebp-40h]

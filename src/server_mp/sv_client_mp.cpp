@@ -331,7 +331,7 @@ void __cdecl SV_ReceiveStats(netadr_t from, msg_t *msg)
             }
             ClientByAddress->statPacketsReceived |= 1 << packetNum;
             ClientByAddress->lastPacketTime = svs.time;
-            v3 = va("statResponse %i", ~ClientByAddress->statPacketsReceived & 0x7F);
+            v3 = va("statResponse %i", ~ClientByAddress->statPacketsReceived & (MAX_RELIABLE_COMMANDS - 1));
             NET_OutOfBandPrint(NS_SERVER, from, v3);
         }
         else
@@ -611,7 +611,7 @@ void __cdecl SV_DirectConnect(netadr_t from)
     Com_DPrintf(CON_CHANNEL_SERVER, "SV_DirectConnect()\n");
     I_strncpyz(userinfo, SV_Cmd_Argv(1), 1024);
     version = atoi(Info_ValueForKey(userinfo, "protocol"));
-    if (version != PROTOCOL_VERSION)
+    if (from.type != NA_BOT && version != PROTOCOL_VERSION)
     {
         NET_OutOfBandPrint(NS_SERVER, from, va("EXE_SERVER_IS_DIFFERENT_VER %s", "1.7"));
         Com_DPrintf(CON_CHANNEL_SERVER, "    rejected connect from protocol version %i (should be %i)\n", version,
@@ -640,7 +640,7 @@ void __cdecl SV_DirectConnect(netadr_t from)
     }
     cdkeyHash[0] = 0;
 
-    if (!NET_IsLocalAddress(from))
+    if (from.type != NA_BOT && !NET_IsLocalAddress(from))
     {
         for (i = 0; i < 1024; ++i)
         {
@@ -1218,7 +1218,7 @@ void __cdecl SV_ClientEnterWorld(client_t *client, usercmd_s *cmd)
     client->header.state = CS_ACTIVE;
     v2 = SV_GentityNum(client - svs.clients);
     v2->s.number = client - svs.clients;
-    client->gentity = v2;
+    client->gentity = v2; v2->s.lerp.pos.trBase[0]=v2->s.lerp.pos.trBase[1]=v2->s.lerp.pos.trBase[2]=0.0f;
     client->header.deltaMessage = -1;
     client->nextSnapshotTime = svs.time;
     memcpy(&client->lastUsercmd, cmd, sizeof(client->lastUsercmd));
@@ -1370,12 +1370,12 @@ void __cdecl SV_UserMove(client_t *cl, msg_t *msg, int delta)
             {
                 key = sv.checksumFeed;
                 key = cl->messageAcknowledge ^ sv.checksumFeed;
-                key ^= Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge & 0x7F].cmd, 32);
+                key ^= Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge & (MAX_RELIABLE_COMMANDS - 1)].cmd, 32);
                 if (sv_debugMessageKey->current.enabled)
                 {
-                    v9 = &cl->reliableCommandInfo[cl->reliableAcknowledge & 0x7F].cmd[1];
-                    v10 = &cl->reliableCommandInfo[cl->reliableAcknowledge & 0x7F];
-                    v8 = cl->reliableAcknowledge & 0x7F;
+                    v9 = &cl->reliableCommandInfo[cl->reliableAcknowledge & (MAX_RELIABLE_COMMANDS - 1)].cmd[1];
+                    v10 = &cl->reliableCommandInfo[cl->reliableAcknowledge & (MAX_RELIABLE_COMMANDS - 1)];
+                    v8 = cl->reliableAcknowledge & (MAX_RELIABLE_COMMANDS - 1);
                     v4 = Com_HashKey(v10->cmd, 32);
                     Com_Printf(
                         CON_CHANNEL_SERVER,
@@ -1483,12 +1483,12 @@ void __cdecl SV_UserMove(client_t *cl, msg_t *msg, int delta)
                         Com_Printf(CON_CHANNEL_SERVER, "sv.checksumFeed: %i\n", sv.checksumFeed);
                         Com_Printf(CON_CHANNEL_SERVER, "cl->messageAcknowledge: %i\n", cl->messageAcknowledge);
                         Com_Printf(CON_CHANNEL_SERVER, "cl->reliableAcknowledge: %i\n", cl->reliableAcknowledge);
-                        Com_Printf(CON_CHANNEL_SERVER, "cl->reliableAcknowledge&(MAX_RELIABLE_COMMANDS-1): %i\n", cl->reliableAcknowledge & 0x7F);
+                        Com_Printf(CON_CHANNEL_SERVER, "cl->reliableAcknowledge&(MAX_RELIABLE_COMMANDS-1): %i\n", cl->reliableAcknowledge & (MAX_RELIABLE_COMMANDS - 1));
                         Com_Printf(
                             CON_CHANNEL_SERVER,
                             "cl->reliableCommandInfo[cl->reliableAcknowledge&(MAX_RELIABLE_COMMANDS-1)].cmd: '%s'\n",
-                            cl->reliableCommandInfo[cl->reliableAcknowledge & 0x7F].cmd);
-                        v5 = Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge & 0x7F].cmd, 32);
+                            cl->reliableCommandInfo[cl->reliableAcknowledge & (MAX_RELIABLE_COMMANDS - 1)].cmd);
+                        v5 = Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge & (MAX_RELIABLE_COMMANDS - 1)].cmd, 32);
                         Com_Printf(
                             CON_CHANNEL_SERVER,
                             "Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge&(MAX_RELIABLE_COMMANDS-1)].cmd,32): %i\n",
@@ -1496,7 +1496,7 @@ void __cdecl SV_UserMove(client_t *cl, msg_t *msg, int delta)
                         Com_Printf(CON_CHANNEL_SERVER, "key = sv.checksumFeed: %i\n", sv.checksumFeed);
                         Com_Printf(CON_CHANNEL_SERVER, "key ^= cl->messageAcknowledge: %i\n", cl->messageAcknowledge ^ sv.checksumFeed);
                         v6 = cl->messageAcknowledge ^ sv.checksumFeed;
-                        v7 = Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge & 0x7F].cmd, 32);
+                        v7 = Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge & (MAX_RELIABLE_COMMANDS - 1)].cmd, 32);
                         Com_Printf(
                             CON_CHANNEL_SERVER,
                             "key ^= Com_HashKey(cl->reliableCommandInfo[cl->reliableAcknowledge&(MAX_RELIABLE_COMMANDS-1)].cmd,32): %i\n",
@@ -1757,10 +1757,38 @@ gentity_s *__cdecl SV_AddTestClient()
     memset(a.ipx, 0, sizeof(a.ipx));
     a.type = NA_BOT;
     a.port = botport++;
-    *(_QWORD *)&v1.type = 0;
-    *(uint32_t *)&v1.port = a.port;
-    *(_QWORD *)&v1.ipx[2] = 0;
-    SV_DirectConnect(v1);
+    if (sv_maxclients->current.integer < 18) Dvar_SetInt((dvar_s *)sv_maxclients, 18);
+    {
+        static int s_botNameIdx = 0;
+        char bPath[512];
+        const char *hp = getenv("KISAK_HOME_PATH");
+        if (hp && hp[0]) {
+            snprintf(bPath, sizeof(bPath), "%s/Mods/BotWarfare/botnames.txt", hp);
+            FILE *bf = fopen(bPath, "r");
+            if (bf) {
+                char lines[64][64];
+                int count = 0;
+                char buf[128];
+                while (count < 64 && fgets(buf, sizeof(buf), bf)) {
+                    size_t len = strlen(buf);
+                    while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r' || buf[len - 1] == ' ' || buf[len - 1] == '\t'))
+                        buf[--len] = 0;
+                    if (len > 0) {
+                        strncpy(lines[count], buf, 63);
+                        lines[count][63] = 0;
+                        count++;
+                    }
+                }
+                fclose(bf);
+                if (count > 0) {
+                    const char *chosen = lines[s_botNameIdx % count];
+                    s_botNameIdx++;
+                    }
+            }
+        }
+    }
+    SV_DirectConnect(a);
+    for (int bi = 0; bi < sv_maxclients->current.integer; ++bi) { if (svs.clients[bi].header.state >= CS_CONNECTED && svs.clients[bi].header.netchan.remoteAddress.type == NA_BOT && (!strncmp(svs.clients[bi].name, "bot", 3) || !svs.clients[bi].name[0])) { static int s_bn = 0; char bp[512]; const char *hp = getenv("KISAK_HOME_PATH"); if (hp && hp[0]) { snprintf(bp, sizeof(bp), "%s/Mods/BotWarfare/botnames.txt", hp); FILE *bf = fopen(bp, "r"); if (bf) { char ln[64][64]; int cnt = 0; char b[128]; while (cnt < 64 && fgets(b, sizeof(b), bf)) { size_t l = strlen(b); while (l > 0 && (b[l-1]==10 || b[l-1]==13 || b[l-1]==32 || b[l-1]==9)) b[--l]=0; if (l > 0) { strncpy(ln[cnt], b, 63); ln[cnt][63]=0; cnt++; } } fclose(bf); if (cnt > 0) { const char *ch = ln[s_bn++ % cnt]; I_strncpyz(svs.clients[bi].name, ch, sizeof(svs.clients[bi].name)); Info_SetValueForKey(svs.clients[bi].userinfo, "name", ch); SV_UserinfoChanged(&svs.clients[bi]); } } } } }
     SV_Cmd_EndTokenizedString();
     i = 0;
     for (clienta = svs.clients;

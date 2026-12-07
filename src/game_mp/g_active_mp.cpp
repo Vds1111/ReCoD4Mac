@@ -171,62 +171,7 @@ void __cdecl ClientImpacts(gentity_s *ent, pmove_t *pm)
 }
 
 const float range[3] = { 20.0f, 20.0f, 20.0f };
-void __cdecl G_TouchTriggers(gentity_s *ent)
-{
-    int32_t entityList[1025]; // [esp+30h] [ebp-1030h] BYREF
-    float diff[3]; // [esp+1034h] [ebp-2Ch] BYREF
-    void(__cdecl * touch)(gentity_s *, gentity_s *, int); // [esp+1040h] [ebp-20h]
-    entityState_s *item; // [esp+1044h] [ebp-1Ch]
-    float sum[3]; // [esp+1048h] [ebp-18h] BYREF
-    void(__cdecl * v6)(gentity_s *, gentity_s *, int); // [esp+1054h] [ebp-Ch]
-    int32_t v7; // [esp+1058h] [ebp-8h]
-    int32_t i; // [esp+105Ch] [ebp-4h]
-
-    PROF_SCOPED("G_TouchTriggers");
-    if (!ent->client)
-        MyAssertHandler(".\\game_mp\\g_active_mp.cpp", 191, 0, "%s", "ent->client");
-    if (ent->client->ps.pm_type > PM_NORMAL_LINKED)
-    {
-        return;
-    }
-    Vec3Sub(ent->r.absmin, range, diff);
-    Vec3Add(ent->r.absmax, range, sum);
-    v7 = CM_AreaEntities(diff, sum, entityList, 1024, 0x405C0008);
-    Vec3Add(ent->client->ps.origin, ent->r.mins, diff);
-    Vec3Add(ent->client->ps.origin, ent->r.maxs, sum);
-    ExpandBoundsToWidth(diff, sum);
-    touch = entityHandlers[ent->handler].touch;
-    for (i = 0; i < v7; ++i)
-    {
-        item = &g_entities[entityList[i]].s;
-        if ((LODWORD(item[1].lerp.pos.trDelta[2]) & 0x405C0008) == 0)
-            MyAssertHandler(".\\game_mp\\g_active_mp.cpp", 215, 0, "%s", "hit->r.contents & MASK_TRIGGER");
-        if (item->eType == ET_MISSILE)
-            MyAssertHandler(".\\game_mp\\g_active_mp.cpp", 216, 0, "%s", "hit->s.eType != ET_MISSILE");
-        v6 = entityHandlers[BYTE2(item[1].attackerEntityNum)].touch;
-        if (v6 || touch)
-        {
-            if (item->eType == ET_ITEM)
-            {
-                if (!BG_PlayerTouchesItem(&ent->client->ps, item, level.time))
-                    continue;
-            }
-            else if (!SV_EntityContact(diff, sum, (const gentity_s *)item))
-            {
-                continue;
-            }
-            if (Scr_IsSystemActive())
-            {
-                Scr_AddEntity(ent);
-                Scr_Notify((gentity_s *)item, scr_const.touch, 1u);
-                Scr_AddEntity((gentity_s *)item);
-                Scr_Notify(ent, scr_const.touch, 1u);
-            }
-            if (v6)
-                v6((gentity_s *)item, ent, 1);
-        }
-    }
-}
+void __cdecl G_TouchTriggers(gentity_s *ent){int32_t entityList[1025];float diff[3],sum[3];if(!ent->client||ent->client->ps.pm_type>PM_NORMAL_LINKED)return;Vec3Sub(ent->r.absmin,range,diff);Vec3Add(ent->r.absmax,range,sum);int32_t v7=CM_AreaEntities(diff,sum,entityList,1024,0x405C0008);Vec3Add(ent->client->ps.origin,ent->r.mins,diff);Vec3Add(ent->client->ps.origin,ent->r.maxs,sum);ExpandBoundsToWidth(diff,sum);void(__cdecl *touch)(gentity_s*,gentity_s*,int)=entityHandlers[ent->handler].touch;for(int32_t k=0;k<v7;++k){gentity_s *hit=&g_entities[entityList[k]];void(__cdecl *v6)(gentity_s*,gentity_s*,int)=entityHandlers[hit->handler].touch;if(!v6&&!touch)continue;if(hit->s.eType==ET_ITEM){if(!BG_PlayerTouchesItem(&ent->client->ps,&hit->s,level.time))continue;}else if(!SV_EntityContact(diff,sum,hit))continue;if(Scr_IsSystemActive()){Scr_AddEntity(ent);Scr_Notify(hit,scr_const.touch,1u);Scr_AddEntity(hit);Scr_Notify(ent,scr_const.touch,1u);}if(v6)v6(hit,ent,1);}}
 
 void __cdecl SpectatorThink(gentity_s *ent, usercmd_s *ucmd)
 {

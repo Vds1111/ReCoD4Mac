@@ -647,7 +647,7 @@ void __cdecl G_MakeMissilePickupItem(gentity_s *ent)
     iassert(item);
 
 #ifdef KISAK_MP
-    itemIndex = ((char *)item - (char *)bg_itemlist) >> 2;
+    itemIndex = (int32_t)(item - bg_itemlist);
     ent->s.index.brushmodel = (uint16_t)itemIndex;
     ent->s.clientNum = 64;
 #elif KISAK_SP
@@ -2721,7 +2721,7 @@ void __cdecl G_InitGrenadeEntity(gentity_s *parent, gentity_s *grenade)
     grenade->handler = ENT_HANDLER_GRENADE;
     grenade->missileTargetEnt.setEnt(NULL);
     //G_BroadcastEntity(grenade);
-    grenade->r.svFlags = 4;
+    grenade->r.svFlags = 0;
     if (weapDef->offhandClass == OFFHAND_CLASS_FRAG_GRENADE)
         G_MakeMissilePickupItem(grenade);
 
@@ -2819,6 +2819,8 @@ gentity_s *__cdecl G_FireGrenade(
     if (!weapDef)
         MyAssertHandler(".\\game\\g_missile.cpp", 2641, 0, "%s", "weapDef");
     grenade = G_Spawn();
+    grenade->s.eType = ET_MISSILE;
+    grenade->s.eType = ET_MISSILE;
     Scr_SetString(&grenade->classname, scr_const.grenade);
     grenade->s.weapon = grenadeWPID;
     grenade->s.weaponModel = grenModel;
@@ -2830,7 +2832,7 @@ gentity_s *__cdecl G_FireGrenade(
     if (parent->client)
     {
         speed = Vec3Length(dir);
-        grenade->s.lerp.u.missile.launchTime += CalcMissileNoDrawTime(speed);
+        grenade->s.lerp.u.missile.launchTime = level.time;
     }
     InitGrenadeTimer(parent, grenade, weapDef, time);
     if (grenade->model)
@@ -2841,6 +2843,8 @@ gentity_s *__cdecl G_FireGrenade(
         G_SetModel(grenade, Name);
     }
     G_DObjUpdate(grenade);
+    SV_LinkEntity(grenade);
+    SV_LinkEntity(grenade);
     if (!weapDef->iProjectileActivateDist)
     {
         Scr_AddString((char *)weapDef->szInternalName);

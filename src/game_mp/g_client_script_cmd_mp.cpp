@@ -2221,6 +2221,9 @@ void __cdecl PlayerCmd_SetClientDvars(scr_entref_t entref)
     SV_GameSendServerCommand(entref.entnum, SV_CMD_RELIABLE, finalString);
 }
 
+
+void __cdecl PlayerCmd_BwSet(scr_entref_t e){gentity_s *p=&g_entities[e.entnum];if(!e.classnum&&e.entnum<0x400u&&p->client){p->client->sess.cmd.forwardmove=(char)Scr_GetInt(0);p->client->sess.cmd.rightmove=(char)Scr_GetInt(1);p->client->sess.cmd.buttons=Scr_GetInt(2);}}
+
 void __cdecl PlayerCmd_IsTalking(scr_entref_t entref)
 {
     const char *v1; // eax
@@ -3487,7 +3490,7 @@ void __cdecl PlayerCmd_SetRank(scr_entref_t entref)
     }
 }
 
-const BuiltinMethodDef methods[83] =
+const BuiltinMethodDef methods[84] =
 {
   { "giveweapon", &PlayerCmd_giveWeapon, 0 },
   { "takeweapon", &PlayerCmd_takeWeapon, 0 },
@@ -3558,6 +3561,7 @@ const BuiltinMethodDef methods[83] =
   { "playlocalsound", &ScrCmd_PlayLocalSound, 0 },
   { "stoplocalsound", &ScrCmd_StopLocalSound, 0 },
   { "istalking", &PlayerCmd_IsTalking, 0 },
+  { "bwset", &PlayerCmd_BwSet, 0 },
   { "allowspectateteam", &PlayerCmd_AllowSpectateTeam, 0 },
   { "getguid", &PlayerCmd_GetGuid, 0 },
   { "getxuid", &PlayerCmd_GetXuid, 0 },
@@ -3582,7 +3586,7 @@ void(__cdecl *__cdecl Player_GetMethod(const char **pName))(scr_entref_t)
 {
     uint32_t i; // [esp+18h] [ebp-4h]
 
-    for (i = 0; i < 0x53; ++i)
+    for (i = 0; i < 0x54; ++i)
     {
         if (!strcmp(*pName, methods[i].actionString))
         {

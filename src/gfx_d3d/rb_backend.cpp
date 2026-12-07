@@ -950,8 +950,8 @@ void __cdecl RB_BlendSavedScreenBlurredCmd(GfxRenderCommandExecState *execState)
         alpha = v3;
         if (v3 > 0.99f)
             alpha = 0.99f;
-        screenWidth = (double)gfxCmdBufSourceState.renderTargetWidth * cmd->ds;
-        screenHeight = (double)gfxCmdBufSourceState.renderTargetHeight * cmd->dt;
+        screenWidth = (float)vidConfig.displayWidth;
+        screenHeight = (float)vidConfig.displayHeight;
         R_SetCodeImageTexture(&gfxCmdBufSourceState, TEXTURE_SRC_CODE_FEEDBACK, gfxRenderTargets[R_RENDERTARGET_SAVED_SCREEN].image);
         t1 = cmd->t0 + cmd->dt;
         s1 = cmd->s0 + cmd->ds;
@@ -991,25 +991,23 @@ void __cdecl RB_BlendSavedScreenFlashedCmd(GfxRenderCommandExecState *execState)
     if (tess.indexCount)
         RB_EndTessSurface();
     iassert( gfxCmdBufSourceState.viewMode == VIEW_MODE_2D );
-    screenWidth = (double)gfxCmdBufSourceState.renderTargetWidth * cmd->ds;
-    screenHeight = (double)gfxCmdBufSourceState.renderTargetHeight * cmd->dt;
+    screenWidth = (float)vidConfig.displayWidth;
+    screenHeight = (float)vidConfig.displayHeight;
     R_SetCodeImageTexture(&gfxCmdBufSourceState, TEXTURE_SRC_CODE_FEEDBACK, gfxRenderTargets[R_RENDERTARGET_SAVED_SCREEN].image);
     t1 = cmd->t0 + cmd->dt;
     s1 = cmd->s0 + cmd->ds;
     RB_DrawStretchPic(
-        rgp.shellShockFlashedMaterial,
+        rgp.whiteMaterial,
         0.0,
         0.0,
         screenWidth,
         screenHeight,
-        cmd->s0,
-        cmd->t0,
-        s1,
-        t1,
-        ((uint8_t)SnapFloatToInt(cmd->intensityScreengrab * 255.0f) << 24)
-        | (uint8_t)SnapFloatToInt(cmd->intensityWhiteout * 255.0f)
-        | ((uint8_t)SnapFloatToInt(cmd->intensityWhiteout * 255.0f) << 8)
-        | ((uint8_t)SnapFloatToInt(cmd->intensityWhiteout * 255.0f) << 16),
+        0.0f,
+        0.0f,
+        1.0f,
+        1.0f,
+        ((uint8_t)SnapFloatToInt(cmd->intensityWhiteout * 255.0f) << 24)
+        | 0xFFFFFF,
         GFX_PRIM_STATS_CODE);
     execState->cmd = (char *)execState->cmd + cmd->header.byteCount;
 }

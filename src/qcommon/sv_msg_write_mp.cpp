@@ -994,6 +994,7 @@ void __cdecl MSG_WriteOriginFloat(const int clientNum, msg_t *msg, int bits, flo
     int indexa; // [esp+70h] [ebp-8h]
 
     iassert( !msg->readOnly );
+    if (!(value > -32000.0f && value < 32000.0f)) value = 0.0f;
     roundedValue = SnapFloatToInt(value);    roundedOldValue = SnapFloatToInt(oldValue);
     truncDelta = roundedValue - roundedOldValue;
     SV_PacketDataIsOverhead(clientNum, msg);
@@ -1108,6 +1109,7 @@ void __cdecl MSG_WriteOriginZFloat(const int clientNum, msg_t *msg, float value,
     int roundedCentera; // [esp+64h] [ebp-8h]
 
     iassert( !msg->readOnly );
+    if (!(value > -32000.0f && value < 32000.0f)) value = 0.0f;
     roundedValue = SnapFloatToInt(value);    roundedOldValue = SnapFloatToInt(oldValue);
     truncDelta = roundedValue - roundedOldValue;
     SV_PacketDataIsOverhead(clientNum, msg);
@@ -1139,6 +1141,7 @@ void __cdecl MSG_WriteOriginZFloat(const int clientNum, msg_t *msg, float value,
         MSG_WriteBit0(msg);
         SV_PacketDataIsOriginDelta(clientNum, msg);
         iassert( svsHeaderValid );
+        if (!(value > -32000.0f && value < 32000.0f)) value = svsHeader.mapCenter[2];
         roundedCenter = (svsHeader.mapCenter[2] + 0.5);
         if (GetMinBitCountForNum((roundedOldValue + 0x8000 - roundedCenter) ^ (roundedValue - roundedCenter + 0x8000)) > 16)
             Com_Error(

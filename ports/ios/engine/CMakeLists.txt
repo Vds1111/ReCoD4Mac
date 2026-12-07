@@ -278,3 +278,12 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND KISAK_BUILD_PORT_TESTS)
     add_test(NAME ios_native_engine_regressions COMMAND kisakcod_native_regression_tests)
     set_tests_properties(ios_native_engine_regressions PROPERTIES FAIL_REGULAR_EXPRESSION "ASSERT FAIL;FAIL:")
 endif()
+
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND KISAK_BUILD_MP)
+    enable_language(OBJCXX)
+    add_executable(kisakcod_mp_host host_main.mm)
+    target_compile_features(kisakcod_mp_host PRIVATE cxx_std_20)
+    target_compile_options(kisakcod_mp_host PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+    target_link_libraries(kisakcod_mp_host PRIVATE kisakcod_engine_mp
+        "-framework Cocoa" "-framework QuartzCore" "-framework Metal")
+endif()

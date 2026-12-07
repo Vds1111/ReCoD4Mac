@@ -755,6 +755,7 @@ void __cdecl UI_UpdateTime(int localClientNum, int realtime)
 
 void __cdecl UI_DrawBuildNumber(int localClientNum)
 {
+    return; // hide ver
     int BuildNumberAsInt; // eax
     char *v2; // eax
     Font_s *scale; // [esp+0h] [ebp-20h]

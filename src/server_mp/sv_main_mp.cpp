@@ -1048,7 +1048,9 @@ void __cdecl SV_BotUserMove(client_t *cl)
                 "%s",
                 "SV_GameClientNum( cl - svs.clients )->weapon == static_cast<byte>( SV_GameClientNum( cl - svs.clients )->weapon )");
         nullcmd.weapon = SV_GameClientNum(cl - svs.clients)->weapon;
-        if (!G_GetClientArchiveTime(cl - svs.clients))
+        gentity_s *bEnt = SV_GentityNum(cl - svs.clients);
+        if (bEnt && bEnt->client) { nullcmd.forwardmove = bEnt->client->sess.cmd.forwardmove; nullcmd.rightmove = bEnt->client->sess.cmd.rightmove; nullcmd.buttons = bEnt->client->sess.cmd.buttons; }
+        if (0)
         {
             if (KISAK_RANDOM() < 0.5 && sv_botsPressAttackBtn->current.enabled)
                 nullcmd.buttons |= BUTTON_ATTACK;

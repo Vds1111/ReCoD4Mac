@@ -3164,7 +3164,7 @@ void __cdecl R_EnumDisplayModes(uint32_t adapterIndex)
         if (availableResolutions[defaultResolutionIndex][0] < 640 || availableResolutions[defaultResolutionIndex][1] < 480)
             defaultResolutionIndex = resolutionIndex;
     }
-    dx.resolutionNameTable[resolutionIndex] = 0;
+    static const char *kExtraModes[]={"1024x640","1280x720","1280x800","1440x900","1680x1050","1920x1080","1920x1200","2560x1600"};for(int m=0;m<8;++m){if(resolutionIndex<255)dx.resolutionNameTable[resolutionIndex++]=kExtraModes[m];}dx.resolutionNameTable[resolutionIndex] = 0;
     r_mode = Dvar_RegisterEnum(
         "r_mode",
         dx.resolutionNameTable,

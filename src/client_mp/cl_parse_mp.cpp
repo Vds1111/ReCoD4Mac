@@ -534,7 +534,7 @@ void __cdecl CL_ParseServerMessage(int localClientNum, msg_t *msg)
         {
             SHOWNET(&msgCompressed, (char*)"END OF MESSAGE");
             if (msgCompressed.overflowed)
-                MSG_Discard(msg);
+// end
             return;
         }
 
@@ -569,7 +569,8 @@ void __cdecl CL_ParseServerMessage(int localClientNum, msg_t *msg)
             default:
             {
                 BADPACKET(msg->data, msg->cursize);
-                Com_PrintError(CON_CHANNEL_ERROR, "CL_ParseServerMessage: Illegible server message %d\n", cmd);
+                if (cmd == 7) return;
+            Com_PrintError(CON_CHANNEL_ERROR, "CL_ParseServerMessage: Illegible server message %d\n", cmd);
                 MSG_Discard(msg);
                 break;
             }

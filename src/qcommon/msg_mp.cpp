@@ -1369,7 +1369,7 @@ int __cdecl MSG_Read24BitFlag(msg_t *msg, int oldFlags)
     else
     {
         bitChanged = MSG_ReadBits(msg, 5u);
-        if (msg->overflowed || bitChanged >= 24)
+        if (msg->overflowed || bitChanged >= 32)
         {
             MSG_TraceDump("invalid 24-bit flag index");
             msg->overflowed = 1;
@@ -1516,6 +1516,7 @@ int __cdecl MSG_ReadDeltaEntityStruct(msg_t *msg, int time, const char *from, ch
             while (i < lc && !msg->overflowed)
             {
                 MSG_ReadDeltaField(msg, time, from, to, field, print, 0);
+                if (msg->overflowed) Com_Printf(CON_CHANNEL_CLIENT, "MISSILE_OVF eType=%d field=%s bits=%d\n", toEType, field->name, field->bits);
                 ++i;
                 ++field;
             }

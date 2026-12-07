@@ -1966,7 +1966,7 @@ char __cdecl CL_PacketEvent(int localClientNum, netadr_t from, msg_t *msg, int32
                         CL_ParseServerMessage(localClientNum, msg);
                         if (msg->overflowed)
                         {
-                            Com_DPrintf(CON_CHANNEL_CLIENT, "ignoring illegible message");
+                            Com_Printf(CON_CHANNEL_CLIENT, "OVERFLOW readcount=%d maxsize=%d\n", msg->readcount, msg->maxsize);
                             clc->serverMessageSequence = savedServerMessageSequence;
                             clc->reliableAcknowledge = savedReliableAcknowledge;
                             return 0;

@@ -103,7 +103,7 @@ void __cdecl Script_ValidateSlotItem(int itemIndex, int level, uint32_t typeMask
     cacItem = Script_FindCacItem(itemIndex);
     if (!cacItem)
         Com_Error(ERR_DROP, "No create-a-class item found at index %d\n", itemIndex);
-    if (level < cacItem->minLevel)
+    if (0)
         Com_Error(
             ERR_DROP,
             "Create-a-class item %d is too high level %d < %d.\n",

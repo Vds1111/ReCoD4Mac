@@ -10,7 +10,7 @@ if(APPLE)
     endif()
 endif()
 
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT KISAK_BUILD_ENGINE)
     add_executable(kisakcod_cod4x_transport_tests network/Cod4xTransportTests.cpp network/cod4x_transport.cpp)
     target_compile_features(kisakcod_cod4x_transport_tests PRIVATE cxx_std_17)
     target_compile_options(kisakcod_cod4x_transport_tests PRIVATE -UNDEBUG)

@@ -1106,6 +1106,7 @@ const FxEffectDef *__cdecl FX_LoadFailed(const char *name)
         if (!I_stricmp(name, "misc/missing_fx"))
             Com_Error(ERR_FATAL, "Couldn't load default effect");
         FX_RegisterDefaultEffect();
+        if (fx_load.defaultEffect) { auto *de = const_cast<FxEffectDef *>(fx_load.defaultEffect); de->elemDefCountLooping = de->elemDefCountOneShot = de->elemDefCountEmission = 0; }
         if (!fx_load.defaultEffect)
             MyAssertHandler(".\\EffectsCore\\fx_load_obj.cpp", 1220, 1, "%s", "fx_load.defaultEffect");
         if (!fx_load.defaultEffect->name)

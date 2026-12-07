@@ -1040,7 +1040,7 @@ public:
         (void)dwGetDataFlags;
         // Nothing is rasterized yet: everything is visible and every event has completed.
         if (pData && m_type == D3DQUERYTYPE_OCCLUSION && dwSize >= sizeof(DWORD))
-            *static_cast<DWORD *>(pData) = 1;
+            *static_cast<DWORD *>(pData) = 0;
         else if (pData && dwSize >= sizeof(WINBOOL))
             *static_cast<WINBOOL *>(pData) = 1;
         return D3D_OK;
@@ -1949,13 +1949,7 @@ public:
         return Adapter == 0 && (Format == D3DFMT_X8R8G8B8 || Format == D3DFMT_A8R8G8B8) ? 1 : 0;
     }
 
-    HRESULT EnumAdapterModes(UINT Adapter, D3DFORMAT Format, UINT Mode, D3DDISPLAYMODE *pMode) override
-    {
-        if (Adapter != 0 || Mode != 0 || !pMode || !GetAdapterModeCount(Adapter, Format))
-            return D3DERR_INVALIDCALL;
-        *pMode = CurrentDisplayMode(Format);
-        return D3D_OK;
-    }
+    HRESULT EnumAdapterModes(UINT A,D3DFORMAT F,UINT M,D3DDISPLAYMODE *p)override{static const UINT W[]={1024,1280,1280,1440,1680,1920,1920,2560},H[]={640,720,800,900,1050,1080,1200,1600};if(A!=0||M>=8||!p||!GetAdapterModeCount(A,F))return D3DERR_INVALIDCALL;*p=CurrentDisplayMode(F);p->Width=W[M];p->Height=H[M];return D3D_OK;}
 
     HRESULT GetAdapterDisplayMode(UINT Adapter, D3DDISPLAYMODE *pMode) override
     {
