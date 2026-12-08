@@ -228,9 +228,12 @@
     NSString *bin = [[[NSBundle mainBundle] executablePath].stringByDeletingLastPathComponent stringByAppendingPathComponent:@"kisakcod_mp_host"];
     setenv("KISAK_INSTALL_PATH", gamePath.UTF8String, 1);
     setenv("KISAK_HOME_PATH", [self homeSaveDir].UTF8String, 1);
+    NSInteger hz = [NSScreen mainScreen].maximumFramesPerSecond;
+    NSString *fpsStr = [NSString stringWithFormat:@"%ld", (long)(hz >= 120 ? 120 : 60)];
+    setenv("KISAK_MAX_FPS", fpsStr.UTF8String, 1);
 
     NSMutableArray *args = [NSMutableArray arrayWithObjects:
-        @"+set", @"dedicated", @"0",
+        @"+set", @"dedicated", @"0", @"+set", @"onlinegame", @"1", @"+set", @"xblive_rankedmatch", @"1", @"+set", @"xblive_privatematch", @"0", @"+set", @"scr_forcerankedmatch", @"1",
         @"+set", @"sv_maxclients", @"18", @"+set", @"sv_fps", @"30",
         @"+set", @"com_maxfps", @"60", @"+set", @"cl_maxpackets", @"60", @"+set", @"r_dof_enable", @"0", @"+set", @"cg_drawFPS", @"0", @"+set", @"cg_drawSnapshot", @"0", nil];
     NSString *selMod = self.modPopup.titleOfSelectedItem;
@@ -242,6 +245,7 @@
     if (self.botAutoCheck.state == NSControlStateValueOn) {
         [args addObjectsFromArray:@[@"+set", @"bots_manage_fill", @"11", @"+set", @"bots_manage_fill_mode", @"0"]];
     }
+    NSString *prof = [[NSString stringWithContentsOfFile:[[self homeSaveDir] stringByAppendingPathComponent:@"players/active.txt"] encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]; if (prof.length > 0) [args addObjectsFromArray:@[@"+set", @"ui_playerProfileAlreadyChosen", @"1"]];
     NSTask *task = [[NSTask alloc] init];
     task.executableURL = [NSURL fileURLWithPath:bin];
     task.arguments = args;

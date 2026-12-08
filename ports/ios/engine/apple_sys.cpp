@@ -547,7 +547,9 @@ int KisakApple_RunEngine(const char *commandLine)
     Profile_InitContext(0);
     Com_Init(sys_cmdline);
     // Explicitly uncapped on iOS, including profiles that archived a 60/85 cap.
-    Dvar_SetInt(com_maxfps, 0);
+    int targetFps = (s_displayWidth > 3000) ? 120 : 60;
+    if (const char *envFps = getenv("KISAK_MAX_FPS")) { int v = atoi(envFps); if (v > 0) targetFps = v; }
+    Dvar_SetInt(com_maxfps, targetFps);
 
 #ifdef KISAK_MP
     // LiveStorage_Init (which registers readStats) only runs in multiplayer builds.

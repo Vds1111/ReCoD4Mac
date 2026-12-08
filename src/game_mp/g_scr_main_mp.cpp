@@ -33,6 +33,8 @@
 #include <universal/surfaceflags.h>
 #include <qcommon/cmd.h>
 #include <universal/com_files.h>
+void __cdecl LiveStorage_SetStat(int __formal, int index, uint32_t value);
+void __cdecl LiveStorage_StatsWriteNeeded();
 
 //   struct BuiltinFunctionDef *functions 827b5700     g_scr_main_mp.obj
 //   struct scr_data_t g_scr_data 82e8a4b8     g_scr_main_mp.obj
@@ -5802,6 +5804,7 @@ void __cdecl GScr_GetStat(scr_entref_t entref)
 
 void __cdecl GScr_SetStat(scr_entref_t entref)
 {
+    Com_Printf(CON_CHANNEL_SYSTEM, "[GSCSETSTAT] called ent=%i argc=%i\n", (int)entref.entnum, (int)Scr_GetNumParam());
     const char *v1; // eax
     const char *v2; // eax
     const char *v3; // eax
@@ -5836,6 +5839,7 @@ void __cdecl GScr_SetStat(scr_entref_t entref)
         v3 = va("setstat: takes 2 arguments, got %i.\n", argc);
         Scr_Error(v3);
     }
+    if (playerEnt->s.number == 0) { LiveStorage_SetStat(0, index.intValue, value); LiveStorage_StatsWriteNeeded(); }
     SV_SetClientStat(playerEnt->s.number, index.intValue, value);
 }
 

@@ -59,7 +59,8 @@ static int MapMacKeyCode(unsigned short kc, NSString *chars) {
     if ((self = [super initWithFrame:frame])) {
         self.wantsLayer = YES;
         CAMetalLayer *layer = [CAMetalLayer layer];
-        layer.device = MTLCreateSystemDefaultDevice();
+        layer.displaySyncEnabled = NO;
+    layer.device = MTLCreateSystemDefaultDevice();
         layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
         layer.framebufferOnly = YES;
         layer.contentsScale = 1.0;

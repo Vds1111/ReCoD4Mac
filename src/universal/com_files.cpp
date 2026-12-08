@@ -2903,6 +2903,7 @@ int __cdecl FS_GetHandleAndOpenFile(const char *filename, const char *ospath, Fs
     int f; // [esp+0h] [ebp-8h]
     FILE *fp; // [esp+4h] [ebp-4h]
 
+    FS_CreatePath(const_cast<char *>(ospath));
     fp = FS_FileOpenWriteBinary(ospath);
     if (!fp)
         return 0;

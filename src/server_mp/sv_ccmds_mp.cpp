@@ -421,7 +421,8 @@ void __cdecl SV_Map_f()
             return;
         }
         FS_ConvertPath(mapname);
-        SV_SpawnServer(mapname);
+        Dvar_SetBoolByName("onlinegame", 1); Dvar_SetBoolByName("xblive_rankedmatch", 1); Dvar_SetBoolByName("xblive_privatematch", 0); Dvar_SetIntByName("scr_forcerankedmatch", 1);
+    SV_SpawnServer(mapname);
         v2 = SV_Cmd_Argv(0);
         cheat = I_stricmp(v2, "devmap") == 0;
         Dvar_SetBool((dvar_s *)sv_cheats, cheat);

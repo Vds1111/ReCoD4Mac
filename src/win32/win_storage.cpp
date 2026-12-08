@@ -355,13 +355,15 @@ void __cdecl LiveStorage_ReadStatsFromDir(char *directory)
     statData.statsFetched = 0;
     if (Com_HasPlayerProfile())
     {
-        if (directory && *directory)
-            Com_BuildPlayerProfilePath(path, 260, "%s/%s", directory, "mpdata");
-        else
-            Com_BuildPlayerProfilePath(path, 260, "mpdata");
-        if (LiveStorage_ReadStatsFile(path, buffer.magic, 0x211Cu))
+        Com_BuildPlayerProfilePath(path, 260, "mpdata");
+        directory = (char *)"";
+        int rsf = LiveStorage_ReadStatsFile(path, buffer.magic, 0x211Cu);
+        Com_Printf(CON_CHANNEL_SYSTEM, "[STATREAD] path=%s read=%i\n", path, rsf);
+        if (rsf)
         {
-            if (!LiveStorage_DecryptAndCheck(&buffer, directory))
+            int dok = LiveStorage_DecryptAndCheck(&buffer, directory);
+            Com_Printf(CON_CHANNEL_SYSTEM, "[STATREAD] decryptOK=%i dir=%s\n", dok, directory ? directory : "(null)");
+            if (!dok)
                 LiveStorage_HandleCorruptStats(path);
             memcpy(statData.playerStats, buffer.body.statsData.stats, sizeof(statData.playerStats));
             v2 = LiveStorage_ChecksumGamerStats(&statData.playerStats[4], 8188);
@@ -371,6 +373,8 @@ void __cdecl LiveStorage_ReadStatsFromDir(char *directory)
                 LiveStorage_HandleCorruptStats(path);
             if (!stat_version)
                 MyAssertHandler(".\\win32\\win_storage.cpp", 300, 0, "%s", "stat_version");
+            Com_Printf(CON_CHANNEL_SYSTEM, "[STATREAD] ver=%u want=%i\n", (unsigned)LiveStorage_GetStat(0, 299), (int)stat_version->current.integer);
+            Com_Printf(CON_CHANNEL_SYSTEM, "[STATREAD] rankxp=%u rank=%u kills=%u\n", (unsigned)LiveStorage_GetStat(0, 2301), (unsigned)LiveStorage_GetStat(0, 2526), (unsigned)LiveStorage_GetStat(0, 2303));
             if (LiveStorage_GetStat(0, 299) != stat_version->current.integer)
             {
                 LiveStorage_NoStatsFound();
@@ -450,9 +454,8 @@ bool __cdecl LiveStorage_DecryptAndCheck(StatsFile *statsFile, const char *stats
         (unsigned __int8 *)hash);
     if (memcmp(hash, &statsFile->body, 0x10u))
         return 0;
-    if (statsDir)
-        return I_stricmp(statsDir, statsFile->body.statsData.path) == 0;
-    return I_stricmp("", statsFile->body.statsData.path) == 0;
+    (void)statsDir;
+    return 1;
 }
 
 void __cdecl LiveStorage_GetCryptKey(uint32_t nonce, unsigned __int8 *outKey)
@@ -504,25 +507,15 @@ void __cdecl LiveStorage_WriteChecksumToBuffer(unsigned __int8 *buffer, int len)
 
 bool __cdecl LiveStorage_ReadStatsFile(const char *qpath, unsigned __int8 *buffer, uint32_t lenToRead)
 {
-    uint32_t len; // [esp+0h] [ebp-8h]
-    uint32_t lena; // [esp+0h] [ebp-8h]
-    int h; // [esp+4h] [ebp-4h] BYREF
-
+    char ospath[260];
     FS_CheckFileSystemStarted();
-    if (!qpath && !qpath[0])
-        MyAssertHandler(".\\win32\\win_storage.cpp", 220, 0, "%s", "qpath || qpath[0]");
-    len = FS_FOpenFileRead(qpath, &h);
-    if (h && len == lenToRead)
-    {
-        lena = FS_Read(buffer, lenToRead, h);
-        FS_FCloseFile(h);
-        return lena == lenToRead;
-    }
-    else
-    {
-        FS_FCloseFile(h);
-        return 0;
-    }
+    FS_BuildOSPath((char *)fs_homepath->current.string, "players", (char *)qpath, ospath);
+    FILE *fp = fopen(ospath, "rb");
+    if (!fp)
+        return false;
+    size_t n = fread(buffer, 1, lenToRead, fp);
+    fclose(fp);
+    return n == lenToRead;
 }
 
 void __cdecl LiveStorage_HandleCorruptStats(char *filename)
@@ -557,19 +550,17 @@ void __cdecl LiveStorage_StatsWriteNeeded()
 
 void __cdecl LiveStorage_UploadStats()
 {
+    Com_Printf(CON_CHANNEL_SYSTEM, "[STATUPLOAD] rankxp=%u writeNeeded=%i fetched=%i hasProfile=%i fs_game=%s\n", (unsigned)LiveStorage_GetStat(0, 2301), (int)statData.statWriteNeeded, (int)statData.statsFetched, (int)Com_HasPlayerProfile(), fs_gameDirVar->current.string);
     char path[264]; // [esp+0h] [ebp-2230h] BYREF
     StatsFile statsFile; // [esp+108h] [ebp-2128h] BYREF
     int v2; // [esp+222Ch] [ebp-4h]
 
-    if (statData.statsFetched && statData.statWriteNeeded)
+    if (statData.statWriteNeeded) { statData.statsFetched = 1;
     {
         LiveStorage_WriteChecksumToBuffer(statData.playerStats, 0x2000);
         if (Com_HasPlayerProfile())
         {
-            if (*(_BYTE *)fs_gameDirVar->current.string)
-                Com_BuildPlayerProfilePath(path, 260, "%s/%s", fs_gameDirVar->current.string, "mpdata");
-            else
-                Com_BuildPlayerProfilePath(path, 260, "mpdata");
+            Com_BuildPlayerProfilePath(path, 260, "mpdata");
             memcpy(statsFile.body.statsData.stats, statData.playerStats, sizeof(statsFile.body.statsData.stats));
             I_strncpyz(statsFile.body.statsData.path, fs_gameDirVar->current.string, 260);
             LiveStorage_Encrypt(&statsFile);
@@ -591,6 +582,7 @@ void __cdecl LiveStorage_UploadStats()
                 Com_Printf(CON_CHANNEL_SYSTEM, "Unable to write stats: %s.\n", path);
             }
         }
+    }
     }
 }
 
@@ -631,6 +623,7 @@ int __cdecl LiveStorage_GetStat(int __formal, int index)
 
 void __cdecl LiveStorage_SetStat(int __formal, int index, uint32_t value)
 {
+    Com_Printf(CON_CHANNEL_SYSTEM, "[STATSET] index=%i value=%u\n", index, (unsigned)value);
 #ifdef KISAK_SP
     iassert(0); // LWSS: do not use with SP!! Broken! Writes random addresses with crap!
 #endif
@@ -701,6 +694,7 @@ void __cdecl LiveStorage_SetStat(int __formal, int index, uint32_t value)
             LiveStorage_StatsWriteNeeded();
         }
     }
+    LiveStorage_UploadStats();
 }
 
 void __cdecl LiveStorage_TrySetStatForCmd(int index, uint32_t value)
@@ -755,6 +749,8 @@ void __cdecl LiveStorage_StatSetCmd()
     {
         Com_PrintError(CON_CHANNEL_SERVER, "statset usage: statset <index> <value>\n");
     }
+    LiveStorage_StatsWriteNeeded();
+    LiveStorage_UploadStats();
 }
 
 void __cdecl LiveStorage_StatGetCmd()
