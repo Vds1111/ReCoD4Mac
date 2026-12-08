@@ -129,10 +129,14 @@ static int MapMacKeyCode(unsigned short kc, NSString *chars) {
     float dy = (float)event.deltaY * 2.2f;
     _virtX += dx;
     _virtY += dy;
+    float maxW = (float)self.bounds.size.width;
+    float maxH = (float)self.bounds.size.height;
+    if (maxW < 640.0f) maxW = 1440.0f;
+    if (maxH < 480.0f) maxH = 900.0f;
     if (_virtX < 0.0f) _virtX = 0.0f;
-    if (_virtX > 1440.0f) _virtX = 1440.0f;
+    if (_virtX > maxW) _virtX = maxW;
     if (_virtY < 0.0f) _virtY = 0.0f;
-    if (_virtY > 900.0f) _virtY = 900.0f;
+    if (_virtY > maxH) _virtY = maxH;
     KisakApple_MacMouseMove((int)_virtX, (int)_virtY, (int)dx, (int)dy);
 }
 - (void)mouseMoved:(NSEvent *)event { [self forwardMouseEvent:event]; }
