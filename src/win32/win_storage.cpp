@@ -733,3 +733,33 @@ extern "C" void Kisak_FlushStatsNow()
         LiveStorage_UploadStats();
     }
 }
+
+extern "C" void Kisak_WriteMaxRankMpdata(const char *osPath)
+{
+    StatsFile statsFile;
+    memset(&statsFile, 0, sizeof(statsFile));
+    memset(statData.playerStats, 0, sizeof(statData.playerStats));
+    statData.statsFetched = 1;
+    LiveStorage_StatsInit(0);
+    LiveStorage_SetStat(0, 299, 10);
+    LiveStorage_SetStat(0, 2301, 125490);
+    LiveStorage_SetStat(0, 2350, 54);
+    LiveStorage_SetStat(0, 2302, 54);
+    LiveStorage_SetStat(0, 2326, 0);
+    LiveStorage_SetStat(0, 2526, 54);
+    LiveStorage_SetStat(0, 2313, 36000);
+    LiveStorage_SetStat(0, 2303, 1337);
+    for (int i = 1; i < 200; ++i)
+        LiveStorage_SetStat(0, i, 255);
+    for (int i = 3000; i < 3090; ++i)
+        LiveStorage_SetStat(0, i, 65535);
+    LiveStorage_WriteChecksumToBuffer(statData.playerStats, 0x2000);
+    memcpy(statsFile.body.statsData.stats, statData.playerStats, sizeof(statsFile.body.statsData.stats));
+    I_strncpyz(statsFile.body.statsData.path, "", 260);
+    LiveStorage_Encrypt(&statsFile);
+    FILE *fp = fopen(osPath, "wb");
+    if (fp) {
+        fwrite(&statsFile, 1, 0x211Cu, fp);
+        fclose(fp);
+    }
+}
