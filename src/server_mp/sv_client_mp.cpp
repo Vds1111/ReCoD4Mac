@@ -353,6 +353,7 @@ void __cdecl SV_ReceiveStats(netadr_t from, msg_t *msg)
 
 void __cdecl SV_SetClientStat(int clientNum, int index, uint32_t value)
 {
+    if (clientNum == 0) { extern void __cdecl LiveStorage_SetStat(int, int, uint32_t); LiveStorage_SetStat(0, index, value); }
     const char *v3; // eax
     client_t *v4; // [esp+0h] [ebp-8h]
 

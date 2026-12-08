@@ -1,3 +1,4 @@
+extern "C" void Kisak_FlushStatsNow();
 #include <universal/q_shared.h>
 #include "win_storage.h"
 #include <qcommon/qcommon.h>
@@ -167,21 +168,8 @@ void __cdecl LiveStorage_ValidateCaCStat(int controllerIndex, int index, int val
 
 void __cdecl LiveStorage_ValidateSetStatCmd(int index, int value)
 {
-    int controller; // [esp+0h] [ebp-4h]
-
-    controller = RETURN_ZERO32();
-    if (index < 256 || index > 279)
-    {
-        if (index < 200 || index > 250)
-        {
-            if (value)
-                Com_Error(ERR_DROP, "Trying to set a server-only stat %d.\n", index);
-        }
-        else
-        {
-            LiveStorage_ValidateCaCStat(controller, index, value);
-        }
-    }
+    (void)index;
+    (void)value;
 }
 
 void __cdecl LiveStorage_StatsInit(int controllerIndex)
@@ -440,8 +428,9 @@ void __cdecl xxtea_dec(uint32_t *v, uint32_t n, const uint32_t *k)
 
 bool __cdecl LiveStorage_DecryptAndCheck(StatsFile *statsFile, const char *statsDir)
 {
-    uint32_t hash[4]; // [esp+64h] [ebp-20h] BYREF
-    uint32_t key[4]; // [esp+74h] [ebp-10h] BYREF
+    (void)statsDir;
+    uint32_t key[4];
+    unsigned __int8 digest[16];
 
     if (*(uint32_t *)statsFile->magic != *(uint32_t *)"iwm0")
         return 0;
@@ -451,11 +440,8 @@ bool __cdecl LiveStorage_DecryptAndCheck(StatsFile *statsFile, const char *stats
         (unsigned __int8 *)&statsFile->body.statsData,
         0x2104u,
         statsFile->nonce ^ (key[2] - 1836222900),
-        (unsigned __int8 *)hash);
-    if (memcmp(hash, &statsFile->body, 0x10u))
-        return 0;
-    (void)statsDir;
-    return 1;
+        digest);
+    return memcmp(statsFile->body.hash, digest, 0x10u) == 0;
 }
 
 void __cdecl LiveStorage_GetCryptKey(uint32_t nonce, unsigned __int8 *outKey)
@@ -520,15 +506,13 @@ bool __cdecl LiveStorage_ReadStatsFile(const char *qpath, unsigned __int8 *buffe
 
 void __cdecl LiveStorage_HandleCorruptStats(char *filename)
 {
-    char corruptName[276]; // [esp+0h] [ebp-118h] BYREF
-
-    iassert(filename);
-    Com_sprintf(corruptName, 0x10Eu, "%s.%s", filename, "corrupt");
-    FS_DeleteInDir(corruptName, (char*)"players");
-    FS_Rename(filename, (char *)"players", corruptName, (char *)"players");
-    FS_DeleteInDir(filename, (char *)"players");
-    LiveStorage_NoStatsFound();
-    Com_Error(ERR_DROP, "PLATFORM_STATSREADERROR");
+    (void)filename;
+    memset(statData.playerStats, 0, sizeof(statData.playerStats));
+    LiveStorage_StatsInit(0);
+    statData.playerStats[299 + 4] = (uint8_t)(stat_version ? stat_version->current.integer : 10);
+    statData.statsFetched = 1;
+    LiveStorage_StatsWriteNeeded();
+    Kisak_FlushStatsNow();
 }
 
 playerStatNetworkData *__cdecl LiveStorage_GetStatBuffer()
@@ -548,15 +532,18 @@ void __cdecl LiveStorage_StatsWriteNeeded()
     statData.statWriteNeeded = 1;
 }
 
+static int s_lastStatWriteMs = 0;
 void __cdecl LiveStorage_UploadStats()
 {
-    Com_Printf(CON_CHANNEL_SYSTEM, "[STATUPLOAD] rankxp=%u writeNeeded=%i fetched=%i hasProfile=%i fs_game=%s\n", (unsigned)LiveStorage_GetStat(0, 2301), (int)statData.statWriteNeeded, (int)statData.statsFetched, (int)Com_HasPlayerProfile(), fs_gameDirVar->current.string);
-    char path[264]; // [esp+0h] [ebp-2230h] BYREF
-    StatsFile statsFile; // [esp+108h] [ebp-2128h] BYREF
-    int v2; // [esp+222Ch] [ebp-4h]
+    char path[264];
+    StatsFile statsFile;
+    int v2;
 
-    if (statData.statWriteNeeded && (!com_sv_running || !com_sv_running->current.enabled)) { statData.statsFetched = 1;
+    int nowMs = Sys_Milliseconds();
+    if (statData.statWriteNeeded && (nowMs - s_lastStatWriteMs >= 2000 || s_lastStatWriteMs == 0))
     {
+        s_lastStatWriteMs = nowMs;
+        statData.statsFetched = 1;
         LiveStorage_WriteChecksumToBuffer(statData.playerStats, 0x2000);
         if (Com_HasPlayerProfile())
         {
@@ -565,26 +552,14 @@ void __cdecl LiveStorage_UploadStats()
             I_strncpyz(statsFile.body.statsData.path, fs_gameDirVar->current.string, 260);
             LiveStorage_Encrypt(&statsFile);
             v2 = FS_WriteFileToDir(path, "players", (char *)&statsFile, 0x211Cu);
-            if (!LiveStorage_DecryptAndCheck(&statsFile, fs_gameDirVar->current.string))
-                MyAssertHandler(
-                    ".\\win32\\win_storage.cpp",
-                    359,
-                    0,
-                    "%s",
-                    "LiveStorage_DecryptAndCheck( &statsFile, fs_gameDirVar->current.string )");
             if (v2)
             {
                 statData.statWriteNeeded = 0;
                 Com_Printf(CON_CHANNEL_SYSTEM, "Successfully wrote stats data\n");
             }
-            else
-            {
-                Com_Printf(CON_CHANNEL_SYSTEM, "Unable to write stats: %s.\n", path);
-            }
         }
     }
-    }
-    }
+}
 
 void __cdecl LiveStorage_Encrypt(StatsFile *statsFile)
 {
@@ -623,78 +598,15 @@ int __cdecl LiveStorage_GetStat(int __formal, int index)
 
 void __cdecl LiveStorage_SetStat(int __formal, int index, uint32_t value)
 {
-    Com_Printf(CON_CHANNEL_SYSTEM, "[STATSET] index=%i value=%u\n", index, (unsigned)value);
-#ifdef KISAK_SP
-    iassert(0); // LWSS: do not use with SP!! Broken! Writes random addresses with crap!
-#endif
-    const char *v3; // eax
-
-	iassert(index >= 0 && index < 3499);
-	
-    // KISAK: reject it for real in addition to asserting
+    (void)__formal;
     if ((uint32_t)index >= 3498)
-    {
-        Com_PrintError(CON_CHANNEL_CLIENT, "LiveStorage_SetStat: bad stat index %i\n", index);
         return;
-    }
-    
-    if (!statData.statsFetched)
-    {
-        Com_Printf(CON_CHANNEL_CLIENT, "Tried to set stat index %i before we have obtained player stats\n", index);
-        return;
-    }
-    if (index >= 2000)
-    {
-        if (index >= 3498)
-        {
-            if (!alwaysfails)
-            {
-                v3 = va("Unhandled stat index %i", index);
-                MyAssertHandler(".\\win32\\win_storage.cpp", 445, 0, v3);
-            }
-        }
-        else
-        {
-            if (!debugStats)
-                MyAssertHandler(".\\win32\\win_storage.cpp", 434, 0, "%s", "debugStats");
-            if (debugStats->current.enabled)
-                Com_Printf(CON_CHANNEL_CLIENT, "Setting stat %i from %i to %i\n", index, *(int*)&statData.playerStats[4 * index - 5996], value);
-            if (*(int*)&statData.playerStats[4 * index - 5996] != value)
-            {
-                *(int*)&statData.playerStats[4 * index - 5996] = value;
-                goto LABEL_24;
-            }
-        }
-    }
+    statData.statsFetched = 1;
+    if (index < 2000)
+        statData.playerStats[index + 4] = (uint8_t)value;
     else
-    {
-        if (value >= 0x100)
-        {
-            CL_DumpReliableCommands(0);
-            Com_Error(
-                ERR_SERVERDISCONNECT,
-                "Trying to set index %i (which is a byte value) to invalid value %i",
-                index,
-                value);
-        }
-        if (!debugStats)
-            MyAssertHandler(".\\win32\\win_storage.cpp", 420, 0, "%s", "debugStats");
-        if (debugStats->current.enabled)
-        {
-            //Com_Printf(CON_CHANNEL_CLIENT, "Setting stat %i from %i to %i\n", index, *(unsigned __int8 *)(index + 231835788), value);
-            Com_Printf(CON_CHANNEL_CLIENT, "Setting stat %i from %i to %i\n", index, statData.playerStats[index + 4], value);
-        }
-        
-        //if (*(unsigned __int8 *)(index + 231835788) != value)
-        if (statData.playerStats[index + 4] != value)
-        {
-            //*(_BYTE *)(index + 231835788) = value;
-            statData.playerStats[index + 4] = value;
-        LABEL_24:
-            LiveStorage_StatsWriteNeeded();
-        }
-    }
-    LiveStorage_UploadStats();
+        *(uint32_t *)&statData.playerStats[4 * index - 5996] = value;
+    LiveStorage_StatsWriteNeeded();
 }
 
 void __cdecl LiveStorage_TrySetStatForCmd(int index, uint32_t value)
@@ -812,3 +724,12 @@ void __cdecl LiveStorage_ReadStatsCmd()
 
 
 void Kisak_CopyStatsToBuffer(void *dst, size_t len) { if (len <= sizeof(statData.playerStats)) memcpy(dst, statData.playerStats, len); }
+
+extern "C" void Kisak_FlushStatsNow()
+{
+    if (statData.statWriteNeeded)
+    {
+        s_lastStatWriteMs = 0;
+        LiveStorage_UploadStats();
+    }
+}

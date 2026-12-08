@@ -12,6 +12,7 @@ int KisakApple_RunEngine(const char *commandLine);
 void KisakApple_SetRenderWindow(void *view, int width, int height);
 extern "C" void KisakApple_MacKeyEvent(int key, int down);
 extern "C" void KisakApple_MacCharEvent(int ch);
+extern "C" void Kisak_FlushStatsNow();
 extern "C" void KisakApple_MacMouseMove(int x, int y, int dx, int dy);
 
 static int MapMacKeyCode(unsigned short kc, NSString *chars) {
@@ -151,7 +152,7 @@ static int MapMacKeyCode(unsigned short kc, NSString *chars) {
         KisakApple_MacKeyEvent(K_MWHEELDOWN, 0);
     }
 }
-- (void)applicationWillTerminate:(NSNotification *)n { _exit(0); }
+- (void)applicationWillTerminate:(NSNotification *)n { Kisak_FlushStatsNow(); _exit(0); }
 @end
 
 static std::string gCmdLine;
