@@ -633,7 +633,7 @@ static void KisakApple_DrainMacInput()
     {
         if (e.kind == 1) Sys_QueEvent(0, SE_KEY, e.a, e.b, 0, nullptr);
         else if (e.kind == 2) Sys_QueEvent(0, SE_CHAR, e.a, 0, 0, nullptr);
-        else if (e.kind == 3) { float sx = (s_displayWidth > 0) ? ((float)cls.vidConfig.displayWidth / (float)s_displayWidth) : 1.0f; float sy = ((s_displayHeight > 0) ? ((float)cls.vidConfig.displayHeight / (float)s_displayHeight) : 1.0f) * 1.05f; CL_MouseEvent((int)(e.x * sx), (int)(e.y * sy), (int)(e.a * sx), (int)(e.b * sy)); }
+        else if (e.kind == 3) { float sx = (s_displayWidth > 0) ? ((float)cls.vidConfig.displayWidth / (float)s_displayWidth) : 1.0f; float sy = ((s_displayHeight > 0) ? ((float)cls.vidConfig.displayHeight / (float)s_displayHeight) : 1.0f); CL_MouseEvent((int)(e.x * sx), (int)(e.y * sy), (int)(e.a * sx), (int)(e.b * sy)); }
     }
 }
 
