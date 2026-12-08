@@ -142,18 +142,41 @@ void __cdecl Com_SetPlayerProfile(int localClientNum, char *profileName)
 
 char __cdecl Com_SetInitialPlayerProfile(int localClientNum)
 {
-    parseInfo_t *activeProfileName; // [esp+0h] [ebp-Ch]
-    const char *parse; // [esp+4h] [ebp-8h] BYREF
-    char *activeProfileFile; // [esp+8h] [ebp-4h] BYREF
-
-    if (FS_ReadFile("profiles/active.txt", (void **)&activeProfileFile) < 0)
+    char actPath[260];
+    char nameBuf[64] = {0};
+    FS_BuildOSPath((char *)fs_homepath->current.string, (char *)"players", (char *)"profiles/active.txt", actPath);
+    FILE *fp = fopen(actPath, "rb");
+    if (fp)
+    {
+        if (fgets(nameBuf, sizeof(nameBuf), fp))
+        {
+            size_t len = strlen(nameBuf);
+            while (len > 0 && (nameBuf[len - 1] == '\n' || nameBuf[len - 1] == '\r' || nameBuf[len - 1] == ' '))
+                nameBuf[--len] = 0;
+        }
+        fclose(fp);
+    }
+    if (!nameBuf[0])
+    {
+        int dirCount = 0;
+        const char **dirs = FS_ListFiles("profiles", "/", FS_LIST_ALL, &dirCount);
+        for (int i = 0; i < dirCount; ++i)
+        {
+            if (dirs[i][0] && dirs[i][0] != '.')
+            {
+                I_strncpyz(nameBuf, dirs[i], sizeof(nameBuf));
+                break;
+            }
+        }
+        FS_FreeFileList(dirs);
+    }
+    if (!nameBuf[0])
         return 0;
-    parse = activeProfileFile;
-    activeProfileName = Com_Parse(&parse);
-    FS_FreeFile(activeProfileFile);
-    if (!Com_IsValidPlayerProfileDir(activeProfileName->token))
-        return 0;
-    Com_SetPlayerProfile(localClientNum, activeProfileName->token);
+    char profDir[260];
+    FS_BuildOSPath((char *)fs_homepath->current.string, (char *)"players", va("profiles/%s/", nameBuf), profDir);
+    FS_CreatePath(profDir);
+    FS_WriteFileToDir((char *)"profiles/active.txt", (char *)"players", nameBuf, strlen(nameBuf));
+    Com_SetPlayerProfile(localClientNum, nameBuf);
     return 1;
 }
 
@@ -166,7 +189,7 @@ char __cdecl Com_DeletePlayerProfile(const char *profileName)
     if (!Com_IsValidPlayerProfileDir(profileName))
         return 0;
     Com_BuildPlayerProfilePathForPlayer(profilePath, 64, profileName, "");
-    FS_BuildOSPath((char *)fs_basepath->current.string, (char*)"players", profilePath, osPath);
+    FS_BuildOSPath((char *)fs_homepath->current.string, (char*)"players", profilePath, osPath);
     if (!Sys_RemoveDirTree(osPath))
         return 0;
     if (!I_stricmp(profileName, com_playerProfile->current.string))
@@ -201,6 +224,8 @@ void __cdecl Com_InitPlayerProfiles(int localClientNum)
 #endif
     if (!Com_SetInitialPlayerProfile(localClientNum))
         Com_ExecStartupConfigs(localClientNum, 0);
+    else
+        Dvar_SetInt((dvar_s *)ui_playerProfileAlreadyChosen, 1);
 }
 
 char __cdecl Com_NewPlayerProfile(const char *profileName)
@@ -216,7 +241,7 @@ char __cdecl Com_NewPlayerProfile(const char *profileName)
     else
     {
         Com_BuildPlayerProfilePathForPlayer(profilePath, 64, profileName, "");
-        FS_BuildOSPath((char *)fs_basepath->current.string, (char*)"players", profilePath, osPath);
+        FS_BuildOSPath((char *)fs_homepath->current.string, (char*)"players", profilePath, osPath);
         if (FS_CreatePath(osPath))
         {
             Com_Printf(CON_CHANNEL_SYSTEM, "Unable to create new profile path: %s\n", osPath);

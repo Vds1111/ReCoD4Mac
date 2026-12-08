@@ -245,7 +245,21 @@
     if (self.botAutoCheck.state == NSControlStateValueOn) {
         [args addObjectsFromArray:@[@"+set", @"bots_manage_fill", @"11", @"+set", @"bots_manage_fill_mode", @"0"]];
     }
-    NSString *prof = [[NSString stringWithContentsOfFile:[[self homeSaveDir] stringByAppendingPathComponent:@"players/active.txt"] encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]; if (prof.length > 0) [args addObjectsFromArray:@[@"+set", @"ui_playerProfileAlreadyChosen", @"1"]];
+    NSString *profDir = [[self homeSaveDir] stringByAppendingPathComponent:@"players/profiles"];
+    NSString *prof = [[NSString stringWithContentsOfFile:[profDir stringByAppendingPathComponent:@"active.txt"] encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (prof.length == 0) {
+        for (NSString *entry in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:profDir error:nil]) {
+            BOOL isDir = NO;
+            if (![entry hasPrefix:@"."] && [[NSFileManager defaultManager] fileExistsAtPath:[profDir stringByAppendingPathComponent:entry] isDirectory:&isDir] && isDir) {
+                prof = entry;
+                break;
+            }
+        }
+    }
+    if (prof.length > 0) {
+        setenv("KISAK_AUTO_PROFILE", prof.UTF8String, 1);
+        [args addObjectsFromArray:@[@"+set", @"ui_playerProfileAlreadyChosen", @"1"]];
+    }
     NSTask *task = [[NSTask alloc] init];
     task.executableURL = [NSURL fileURLWithPath:bin];
     task.arguments = args;

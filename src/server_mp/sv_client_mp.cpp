@@ -375,9 +375,9 @@ void __cdecl SV_SetClientStat(int clientNum, int index, uint32_t value)
     {
         if (index < 3498)
         {
-            if (*(uint32_t *)&svs.clients[clientNum].voicePackets[17].data[4 * index + 75] == value) // KISAKTODO
+            if (*(uint32_t *)&svs.clients[clientNum].stats[2004 + (index - 2000) * 4] == value) // KISAKTODO
                 return;
-            *(uint32_t *)&svs.clients[clientNum].voicePackets[17].data[4 * index + 75] = value;
+            *(uint32_t *)&svs.clients[clientNum].stats[2004 + (index - 2000) * 4] = value;
             goto LABEL_16;
         }
         if (!alwaysfails)
@@ -420,7 +420,7 @@ int __cdecl SV_GetClientStat(int clientNum, int index)
     if (index < 2000)
         return svs.clients[clientNum].stats[index + 4];
     if (index < 3498)
-        return *(uint32_t *)&svs.clients[clientNum].voicePackets[17].data[4 * index + 75]; // KISAKTODO
+        return *(uint32_t *)&svs.clients[clientNum].stats[2004 + (index - 2000) * 4]; // KISAKTODO
     if (!alwaysfails)
     {
         v3 = va("Unhandled stat index %i", index);
@@ -793,7 +793,8 @@ void __cdecl SV_DirectConnect(netadr_t from)
         newcl->voicePacketCount = 0;
         newcl->sendVoice = 1;
         I_strncpyz(newcl->userinfo, userinfo, 1024);
-        denied = ClientConnect(clientNum, newcl->scriptId);
+        if (clients == svs.clients) { extern void Kisak_CopyStatsToBuffer(void *dst, size_t len); Kisak_CopyStatsToBuffer(clients->stats, sizeof(clients->stats)); clients->statPacketsReceived = 127; }
+    denied = ClientConnect(clientNum, newcl->scriptId);
         if (denied)
         {
             v12 = va("error\n%s", denied);
@@ -1788,6 +1789,30 @@ gentity_s *__cdecl SV_AddTestClient()
         }
     }
     SV_DirectConnect(a);
+    for (int bi = 0; bi < sv_maxclients->current.integer; ++bi) {
+        if (svs.clients[bi].header.state >= CS_CONNECTED && svs.clients[bi].header.netchan.remoteAddress.type == NA_BOT && (!strncmp(svs.clients[bi].name, "bot", 3) || !svs.clients[bi].name[0])) {
+            static int s_bn = 0; char bp[512]; const char *hp = getenv("KISAK_HOME_PATH");
+            if (hp && hp[0]) {
+                snprintf(bp, sizeof(bp), "%s/Mods/BotWarfare/botnames.txt", hp);
+                FILE *bf = fopen(bp, "r");
+                if (bf) {
+                    char ln[64][64]; int cnt = 0; char b[128];
+                    while (cnt < 64 && fgets(b, sizeof(b), bf)) {
+                        size_t l = strlen(b);
+                        while (l > 0 && (b[l-1]==10 || b[l-1]==13 || b[l-1]==32 || b[l-1]==9)) b[--l]=0;
+                        if (l > 0) { strncpy(ln[cnt], b, 63); ln[cnt][63]=0; cnt++; }
+                    }
+                    fclose(bf);
+                    if (cnt > 0) {
+                        const char *ch = ln[s_bn++ % cnt];
+                        I_strncpyz(svs.clients[bi].name, ch, sizeof(svs.clients[bi].name));
+                        Info_SetValueForKey(svs.clients[bi].userinfo, "name", ch);
+                        SV_UserinfoChanged(&svs.clients[bi]);
+                    }
+                }
+            }
+        }
+    }
     for (int bi = 0; bi < sv_maxclients->current.integer; ++bi) { if (svs.clients[bi].header.state >= CS_CONNECTED && svs.clients[bi].header.netchan.remoteAddress.type == NA_BOT && (!strncmp(svs.clients[bi].name, "bot", 3) || !svs.clients[bi].name[0])) { static int s_bn = 0; char bp[512]; const char *hp = getenv("KISAK_HOME_PATH"); if (hp && hp[0]) { snprintf(bp, sizeof(bp), "%s/Mods/BotWarfare/botnames.txt", hp); FILE *bf = fopen(bp, "r"); if (bf) { char ln[64][64]; int cnt = 0; char b[128]; while (cnt < 64 && fgets(b, sizeof(b), bf)) { size_t l = strlen(b); while (l > 0 && (b[l-1]==10 || b[l-1]==13 || b[l-1]==32 || b[l-1]==9)) b[--l]=0; if (l > 0) { strncpy(ln[cnt], b, 63); ln[cnt][63]=0; cnt++; } } fclose(bf); if (cnt > 0) { const char *ch = ln[s_bn++ % cnt]; I_strncpyz(svs.clients[bi].name, ch, sizeof(svs.clients[bi].name)); Info_SetValueForKey(svs.clients[bi].userinfo, "name", ch); SV_UserinfoChanged(&svs.clients[bi]); } } } } }
     SV_Cmd_EndTokenizedString();
     i = 0;

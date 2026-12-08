@@ -555,7 +555,7 @@ void __cdecl LiveStorage_UploadStats()
     StatsFile statsFile; // [esp+108h] [ebp-2128h] BYREF
     int v2; // [esp+222Ch] [ebp-4h]
 
-    if (statData.statWriteNeeded) { statData.statsFetched = 1;
+    if (statData.statWriteNeeded && (!com_sv_running || !com_sv_running->current.enabled)) { statData.statsFetched = 1;
     {
         LiveStorage_WriteChecksumToBuffer(statData.playerStats, 0x2000);
         if (Com_HasPlayerProfile())
@@ -584,7 +584,7 @@ void __cdecl LiveStorage_UploadStats()
         }
     }
     }
-}
+    }
 
 void __cdecl LiveStorage_Encrypt(StatsFile *statsFile)
 {
@@ -751,6 +751,7 @@ void __cdecl LiveStorage_StatSetCmd()
     }
     LiveStorage_StatsWriteNeeded();
     LiveStorage_UploadStats();
+    LiveStorage_StatsWriteNeeded();
 }
 
 void __cdecl LiveStorage_StatGetCmd()
@@ -809,3 +810,5 @@ void __cdecl LiveStorage_ReadStatsCmd()
 #endif
 }
 
+
+void Kisak_CopyStatsToBuffer(void *dst, size_t len) { if (len <= sizeof(statData.playerStats)) memcpy(dst, statData.playerStats, len); }

@@ -22,6 +22,7 @@ bool __cdecl R_UsingGlow(const GfxViewInfo *viewInfo)
 
 bool __cdecl R_UsingDepthOfField(const GfxViewInfo *viewInfo)
 {
+    return false; // sharp ads
     iassert( viewInfo );
     if (viewInfo->dof.viewModelEnd > viewInfo->dof.viewModelStart + 1.0)
         return 1;

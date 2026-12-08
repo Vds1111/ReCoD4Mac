@@ -1067,7 +1067,32 @@ void __cdecl Com_ExecStartupConfigs(int localClientNum, const char* configFile)
 
     if (configFile)
     {
-        Cbuf_AddText(localClientNum, va("exec %s\n", configFile));
+        char cfgOsPath[260];
+        FS_BuildOSPath((char *)fs_homepath->current.string, "players", (char *)configFile, cfgOsPath);
+        FILE *cfp = fopen(cfgOsPath, "rb");
+        if (cfp)
+        {
+            fseek(cfp, 0, SEEK_END);
+            long csz = ftell(cfp);
+            fseek(cfp, 0, SEEK_SET);
+            if (csz > 0 && csz < 1048576)
+            {
+                char *cbuf = (char *)malloc(csz + 2);
+                if (cbuf)
+                {
+                    size_t nr = fread(cbuf, 1, csz, cfp);
+                    cbuf[nr] = '\n';
+                    cbuf[nr + 1] = 0;
+                    Cbuf_AddText(localClientNum, cbuf);
+                    free(cbuf);
+                }
+            }
+            fclose(cfp);
+        }
+        else
+        {
+            Cbuf_AddText(localClientNum, va("exec %s\n", configFile));
+        }
     }
 
     // Personal settings that are not part of the port: kisak_local.cfg is whatever the player put
@@ -2154,6 +2179,7 @@ void __cdecl Com_CheckSyncFrame()
 
 void __cdecl Com_Frame()
 {
+    { static int s_cap = 0; if (!s_cap) { const char *e = getenv("KISAK_MAX_FPS"); s_cap = (e && atoi(e) >= 120) ? 120 : 60; } if (com_maxfps && com_maxfps->current.integer != s_cap) Dvar_SetInt((dvar_s *)com_maxfps, s_cap); }
 #ifdef TRACY_ENABLE
     TracyCFrameMarkStart("Com_Frame");
 #endif
