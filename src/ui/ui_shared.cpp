@@ -1,3 +1,4 @@
+extern "C" void Kisak_FlushStatsNow();
 #include <universal/q_shared.h>
 #include "ui_shared.h"
 #include <universal/q_parse.h>
@@ -1088,6 +1089,7 @@ void __cdecl Script_StatSetUsingStatsTable(UiContext *dc, itemDef_s *item, const
         v7 = statNum;
         v5 = CL_ControllerIndexFromClientNum(dc->localClientNum);
         LiveStorage_SetStat(v5, v7, v9);
+        Kisak_FlushStatsNow();
         String_Parse(args, arg, 1024);
         while (!I_stricmp(arg, ")"))
             String_Parse(args, arg, 1024);

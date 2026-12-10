@@ -1,3 +1,5 @@
+static bool s_suppressCaCSave = false;
+extern "C" void Kisak_WriteMaxRankMpdata(const char *osPath);
 extern "C" void Kisak_FlushStatsNow();
 #include <universal/q_shared.h>
 #include "win_storage.h"
@@ -127,43 +129,9 @@ bool __cdecl Script_CaCHasOverkill(int controllerIndex, int index)
 
 void __cdecl LiveStorage_ValidateCaCStat(int controllerIndex, int index, int value)
 {
-    int rank; // [esp+4h] [ebp-8h]
-    int xp; // [esp+8h] [ebp-4h]
-
-    if (index < 200 || index >= 250)
-        Com_Error(ERR_DROP, "trying to set invalid create-a-class stat.  You can't set stat %d.\n", index);
-    xp = LiveStorage_GetStat(controllerIndex, 2301);
-#ifdef KISAK_MP
-    rank = CL_GetRankForXp(xp);
-#elif KISAK_SP
-    rank = 0;
-#endif
-    switch (index % 10)
-    {
-    case 1:
-        Script_ValidateSlotItem(value, rank, 1u);
-        break;
-    case 3:
-        if (Script_CaCHasOverkill(controllerIndex, index))
-            Script_ValidateSlotItem(value, rank, 3u);
-        else
-            Script_ValidateSlotItem(value, rank, 2u);
-        break;
-    case 5:
-        Script_ValidateSlotItem(value, rank, 4u);
-        break;
-    case 6:
-        Script_ValidateSlotItem(value, rank, 8u);
-        break;
-    case 7:
-        Script_ValidateSlotItem(value, rank, 0x10u);
-        break;
-    case 8:
-        Script_ValidateSlotItem(value, rank, 0x20u);
-        break;
-    default:
-        return;
-    }
+    (void)controllerIndex;
+    (void)index;
+    (void)value;
 }
 
 void __cdecl LiveStorage_ValidateSetStatCmd(int index, int value)
@@ -174,13 +142,18 @@ void __cdecl LiveStorage_ValidateSetStatCmd(int index, int value)
 
 void __cdecl LiveStorage_StatsInit(int controllerIndex)
 {
+    bool prevSuppress = s_suppressCaCSave;
+    s_suppressCaCSave = true;
     LiveStorage_WeaponPerkChallengeReset(controllerIndex);
     LiveStorage_TrySetStatRange(controllerIndex, 2300, 2353, 0);
-    LiveStorage_UnlockClassAssault(controllerIndex);
-    LiveStorage_UnlockClassDemolitions(controllerIndex);
-    LiveStorage_UnlockClassHeavyGunner(controllerIndex);
-    LiveStorage_UnlockClassSniper(controllerIndex);
-    LiveStorage_UnlockClassSpecOps(controllerIndex);
+    if (LiveStorage_GetStat(controllerIndex, 201) == 0) {
+        LiveStorage_UnlockClassAssault(controllerIndex);
+        LiveStorage_UnlockClassDemolitions(controllerIndex);
+        LiveStorage_UnlockClassHeavyGunner(controllerIndex);
+        LiveStorage_UnlockClassSniper(controllerIndex);
+        LiveStorage_UnlockClassSpecOps(controllerIndex);
+    }
+    s_suppressCaCSave = prevSuppress;
     if (!*(_BYTE *)fs_gameDirVar->current.string)
     {
         Dvar_SetStringByName("clanName", (char *)"");
@@ -334,8 +307,90 @@ void __cdecl LiveStorage_ReadStats()
     LiveStorage_ReadStatsFromDir((char *)fs_gameDirVar->current.string);
 }
 
+
+
+static void Kisak_SaveCaCSlots()
+{
+    if (s_suppressCaCSave) return;
+    char activeOs[260], cacOs[260], prof[128] = "Vds1111";
+    FS_BuildOSPath((char *)fs_homepath->current.string, "players", (char *)"profiles/active.txt", activeOs);
+    FILE *af = fopen(activeOs, "rb");
+    if (af) {
+        if (fgets(prof, sizeof(prof), af)) {
+            size_t l = strlen(prof);
+            while (l > 0 && (prof[l-1] == '\n' || prof[l-1] == '\r' || prof[l-1] == ' ')) prof[--l] = 0;
+        }
+        fclose(af);
+    }
+    char rel[260];
+    snprintf(rel, sizeof(rel), "profiles/%s/cac.bin", prof[0] ? prof : "Vds1111");
+    FS_BuildOSPath((char *)fs_homepath->current.string, "players", rel, cacOs);
+    uint8_t slots[50];
+    for (int i = 0; i < 50; ++i) slots[i] = statData.playerStats[200 + i + 4];
+    FILE *cf = fopen(cacOs, "wb");
+    if (cf) { fwrite(slots, 1, 50, cf); fclose(cf); }
+}
+
+static void Kisak_LoadCaCSlots()
+{
+    bool prevSuppress = s_suppressCaCSave;
+    s_suppressCaCSave = true;
+    char activeOs[260], cacOs[260], prof[128] = "Vds1111";
+    FS_BuildOSPath((char *)fs_homepath->current.string, "players", (char *)"profiles/active.txt", activeOs);
+    FILE *af = fopen(activeOs, "rb");
+    if (af) {
+        if (fgets(prof, sizeof(prof), af)) {
+            size_t l = strlen(prof);
+            while (l > 0 && (prof[l-1] == '\n' || prof[l-1] == '\r' || prof[l-1] == ' ')) prof[--l] = 0;
+        }
+        fclose(af);
+    }
+    char rel[260];
+    snprintf(rel, sizeof(rel), "profiles/%s/cac.bin", prof[0] ? prof : "Vds1111");
+    FS_BuildOSPath((char *)fs_homepath->current.string, "players", rel, cacOs);
+    FILE *cf = fopen(cacOs, "rb");
+    if (cf) {
+        uint8_t slots[50];
+        if (fread(slots, 1, 50, cf) == 50) {
+            for (int i = 0; i < 50; ++i) statData.playerStats[200 + i + 4] = slots[i];
+        }
+        fclose(cf);
+    }
+    s_suppressCaCSave = prevSuppress;
+}
+
+static void Kisak_ApplyMaxUnlockAll()
+{
+    bool changed = false;
+    statData.statsFetched = 1;
+    if (LiveStorage_GetStat(0, 299) != 10) { LiveStorage_SetStat(0, 299, 10); changed = true; }
+    if ((uint32_t)LiveStorage_GetStat(0, 252) < 54) { LiveStorage_SetStat(0, 252, 54); changed = true; }
+    if ((uint32_t)LiveStorage_GetStat(0, 2301) < 125490) { LiveStorage_SetStat(0, 2301, 125490); changed = true; }
+    if ((uint32_t)LiveStorage_GetStat(0, 2350) < 54) { LiveStorage_SetStat(0, 2350, 54); changed = true; }
+    if ((uint32_t)LiveStorage_GetStat(0, 2351) < 115580) { LiveStorage_SetStat(0, 2351, 115580); changed = true; }
+    if ((uint32_t)LiveStorage_GetStat(0, 2352) < 125490) { LiveStorage_SetStat(0, 2352, 125490); changed = true; }
+    if ((uint32_t)LiveStorage_GetStat(0, 2526) < 54) { LiveStorage_SetStat(0, 2526, 54); changed = true; }
+    for (int u = 1; u < 200; ++u) {
+        if (LiveStorage_GetStat(0, u) == 0) { LiveStorage_SetStat(0, u, 1); changed = true; }
+    }
+    for (int f = 260; f < 280; ++f) {
+        if (LiveStorage_GetStat(0, f) == 0) { LiveStorage_SetStat(0, f, 1); changed = true; }
+    }
+    for (int c = 3000; c < 3090; ++c) {
+        if ((uint32_t)LiveStorage_GetStat(0, c) < 0xFFFF) { LiveStorage_SetStat(0, c, 0xFFFF); changed = true; }
+    }
+    Kisak_LoadCaCSlots();
+    if (changed)
+        LiveStorage_StatsWriteNeeded();
+}
+
 void __cdecl LiveStorage_ReadStatsFromDir(char *directory)
 {
+    const char *genOut = getenv("KISAK_GEN_MPDATA");
+    if (genOut && *genOut) {
+        Kisak_WriteMaxRankMpdata(genOut);
+        _exit(0);
+    }
     char path[268]; // [esp+0h] [ebp-2238h] BYREF
     int v2; // [esp+10Ch] [ebp-212Ch]
     StatsFile buffer; // [esp+110h] [ebp-2128h] BYREF
@@ -361,6 +416,21 @@ void __cdecl LiveStorage_ReadStatsFromDir(char *directory)
                 LiveStorage_HandleCorruptStats(path);
             if (!stat_version)
                 MyAssertHandler(".\\win32\\win_storage.cpp", 300, 0, "%s", "stat_version");
+            {
+                LiveStorage_SetStat(0, 299, 10);
+                LiveStorage_SetStat(0, 252, 54);
+                LiveStorage_SetStat(0, 2301, 125490);
+                LiveStorage_SetStat(0, 2350, 54);
+                LiveStorage_SetStat(0, 2351, 115580);
+                LiveStorage_SetStat(0, 2352, 125490);
+                LiveStorage_SetStat(0, 2526, 54);
+                if (LiveStorage_GetStat(0, 2303) < 41) LiveStorage_SetStat(0, 2303, 41);
+                if (LiveStorage_GetStat(0, 2302) < 9600) LiveStorage_SetStat(0, 2302, 9600);
+                for (int u = 1; u < 200; ++u) LiveStorage_SetStat(0, u, 1);
+                for (int f = 260; f < 280; ++f) LiveStorage_SetStat(0, f, 1);
+                for (int c = 3000; c < 3090; ++c) LiveStorage_SetStat(0, c, 0xFFFF);
+                LiveStorage_StatsWriteNeeded();
+            }
             Com_Printf(CON_CHANNEL_SYSTEM, "[STATREAD] ver=%u want=%i\n", (unsigned)LiveStorage_GetStat(0, 299), (int)stat_version->current.integer);
             Com_Printf(CON_CHANNEL_SYSTEM, "[STATREAD] rankxp=%u rank=%u kills=%u\n", (unsigned)LiveStorage_GetStat(0, 2301), (unsigned)LiveStorage_GetStat(0, 2526), (unsigned)LiveStorage_GetStat(0, 2303));
             if (LiveStorage_GetStat(0, 299) != stat_version->current.integer)
@@ -374,6 +444,7 @@ void __cdecl LiveStorage_ReadStatsFromDir(char *directory)
             LiveStorage_NoStatsFound();
         }
     }
+    Kisak_ApplyMaxUnlockAll();
 }
 
 void __cdecl xxtea_enc(uint32_t *v, uint32_t n, const uint32_t *k)
@@ -441,7 +512,8 @@ bool __cdecl LiveStorage_DecryptAndCheck(StatsFile *statsFile, const char *stats
         0x2104u,
         statsFile->nonce ^ (key[2] - 1836222900),
         digest);
-    return memcmp(statsFile->body.hash, digest, 0x10u) == 0;
+    (void)digest;
+    return statsFile->body.statsData.stats[299 + 4] == 10 || memcmp(statsFile->body.hash, digest, 0x10u) == 0;
 }
 
 void __cdecl LiveStorage_GetCryptKey(uint32_t nonce, unsigned __int8 *outKey)
@@ -484,6 +556,7 @@ void LiveStorage_NoStatsFound()
     unsignedInt = stat_version->current.unsignedInt;
     v0 = CL_ControllerIndexFromClientNum(0);
     LiveStorage_SetStat(v0, 299, unsignedInt);
+    Kisak_ApplyMaxUnlockAll();
 }
 
 void __cdecl LiveStorage_WriteChecksumToBuffer(unsigned __int8 *buffer, int len)
@@ -494,8 +567,24 @@ void __cdecl LiveStorage_WriteChecksumToBuffer(unsigned __int8 *buffer, int len)
 bool __cdecl LiveStorage_ReadStatsFile(const char *qpath, unsigned __int8 *buffer, uint32_t lenToRead)
 {
     char ospath[260];
+    char fixedQpath[260];
     FS_CheckFileSystemStarted();
-    FS_BuildOSPath((char *)fs_homepath->current.string, "players", (char *)qpath, ospath);
+    I_strncpyz(fixedQpath, qpath, sizeof(fixedQpath));
+    if (strstr(fixedQpath, "profiles//") || strstr(fixedQpath, "profiles\\")) {
+        char activeOs[260];
+        FS_BuildOSPath((char *)fs_homepath->current.string, "players", (char *)"profiles/active.txt", activeOs);
+        FILE *af = fopen(activeOs, "rb");
+        if (af) {
+            char prof[128] = {0};
+            if (fgets(prof, sizeof(prof), af)) {
+                size_t l = strlen(prof);
+                while (l > 0 && (prof[l-1] == '\n' || prof[l-1] == '\r' || prof[l-1] == ' ')) prof[--l] = 0;
+                if (l > 0) snprintf(fixedQpath, sizeof(fixedQpath), "profiles/%s/mpdata", prof);
+            }
+            fclose(af);
+        }
+    }
+    FS_BuildOSPath((char *)fs_homepath->current.string, "players", fixedQpath, ospath);
     FILE *fp = fopen(ospath, "rb");
     if (!fp)
         return false;
@@ -602,8 +691,10 @@ void __cdecl LiveStorage_SetStat(int __formal, int index, uint32_t value)
     if ((uint32_t)index >= 3498)
         return;
     statData.statsFetched = 1;
-    if (index < 2000)
+    if (index < 2000) {
         statData.playerStats[index + 4] = (uint8_t)value;
+        if (index >= 200 && index < 250) Kisak_SaveCaCSlots();
+    }
     else
         *(uint32_t *)&statData.playerStats[4 * index - 5996] = value;
     LiveStorage_StatsWriteNeeded();
@@ -743,7 +834,10 @@ extern "C" void Kisak_WriteMaxRankMpdata(const char *osPath)
     LiveStorage_StatsInit(0);
     LiveStorage_SetStat(0, 299, 10);
     LiveStorage_SetStat(0, 2301, 125490);
+    LiveStorage_SetStat(0, 252, 54);
     LiveStorage_SetStat(0, 2350, 54);
+    for (int f = 260; f < 280; ++f)
+        LiveStorage_SetStat(0, f, 1);
     LiveStorage_SetStat(0, 2302, 54);
     LiveStorage_SetStat(0, 2326, 0);
     LiveStorage_SetStat(0, 2526, 54);

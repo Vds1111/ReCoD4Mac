@@ -163,11 +163,6 @@ static void *EngineThreadMain(void *) {
 }
 
 int main(int argc, char **argv) {
-    if (argc >= 3 && strcmp(argv[1], "--gen-max-mpdata") == 0) {
-        extern "C" void Kisak_WriteMaxRankMpdata(const char *osPath);
-        Kisak_WriteMaxRankMpdata(argv[2]);
-        _exit(0);
-    }
     const char *installPath = getenv("KISAK_INSTALL_PATH");
     if (!installPath || !*installPath) {
         fprintf(stderr, "Set KISAK_INSTALL_PATH to your Call of Duty 4 folder.\n");

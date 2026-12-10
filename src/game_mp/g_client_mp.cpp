@@ -322,6 +322,11 @@ void __cdecl ClientBegin(int32_t clientNum)
     gclient_s *client; // [esp+0h] [ebp-4h]
 
     client = &level.clients[clientNum];
+    if (clientNum == 0) {
+        extern int __cdecl LiveStorage_GetStat(int controllerIndex, int index);
+        client->sess.cs.rank = LiveStorage_GetStat(0, 2350);
+        client->sess.cs.prestige = LiveStorage_GetStat(0, 2326);
+    }
     client->sess.connected = CON_CONNECTED;
     client->ps.pm_type = PM_SPECTATOR;
     CalculateRanks();

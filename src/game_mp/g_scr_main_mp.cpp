@@ -5798,7 +5798,8 @@ void __cdecl GScr_GetStat(scr_entref_t entref)
     }
     if (playerEnt->client->sess.connected <= CON_DISCONNECTED)
         Scr_Error("getstat: called on a disconnected player");
-    value = SV_GetClientStat(playerEnt->s.number, index);
+    extern int __cdecl LiveStorage_GetStat(int controllerIndex, int index);
+    value = (playerEnt->s.number == 0) ? LiveStorage_GetStat(0, index) : SV_GetClientStat(playerEnt->s.number, index);
     Scr_AddInt(value);
 }
 

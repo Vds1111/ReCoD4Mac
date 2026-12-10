@@ -117,6 +117,79 @@ int32_t __cdecl G_MeansOfDeathFromScriptParam(uint32_t scrParam)
     return 0;
 }
 
+
+extern "C" void Kisak_FlushStatsNow();
+extern int __cdecl LiveStorage_GetStat(int controllerIndex, int index);
+extern void __cdecl LiveStorage_SetStat(int controllerIndex, int index, uint32_t value);
+extern void __cdecl LiveStorage_StatsWriteNeeded();
+extern void __cdecl SV_SetClientStat(int clientNum, int index, uint32_t value);
+
+static void Kisak_AwardKillXP(int hitLoc)
+{
+    static const uint32_t kRankMinXP[55] = {
+        0, 30, 120, 270, 480, 750, 1080, 1470, 1920, 2430,
+        3000, 3650, 4380, 5190, 6080, 7050, 8100, 9230, 10440, 11730,
+        13100, 14550, 16080, 17690, 19380, 21150, 23000, 24930, 26940, 29030,
+        31200, 33470, 35840, 38310, 40880, 43550, 46320, 49190, 52160, 55230,
+        58400, 61690, 65100, 68630, 72280, 76050, 79940, 83950, 88080, 92330,
+        96700, 101210, 105860, 110650, 115580
+    };
+    static const uint32_t kRankMaxXP[55] = {
+        30, 120, 270, 480, 750, 1080, 1470, 1920, 2430, 3000,
+        3650, 4380, 5190, 6080, 7050, 8100, 9230, 10440, 11730, 13100,
+        14550, 16080, 17690, 19380, 21150, 23000, 24930, 26940, 29030, 31200,
+        33470, 35840, 38310, 40880, 43550, 46320, 49190, 52160, 55230, 58400,
+        61690, 65100, 68630, 72280, 76050, 79940, 83950, 88080, 92330, 96700,
+        101210, 105860, 110650, 115580, 125490
+    };
+
+    uint32_t xpGain = (hitLoc == HITLOC_HEAD) ? 200 : 100;
+
+    uint32_t curXP = (uint32_t)LiveStorage_GetStat(0, 2301) + xpGain;
+    uint32_t kills = (uint32_t)LiveStorage_GetStat(0, 2303) + 1;
+    uint32_t score = (uint32_t)LiveStorage_GetStat(0, 2302) + xpGain;
+    uint32_t newRank = 0;
+    for (uint32_t r = 0; r < 55; ++r) {
+        if (curXP >= kRankMinXP[r])
+            newRank = r;
+    }
+
+    auto setBoth = [](int idx, uint32_t val) {
+        LiveStorage_SetStat(0, idx, val);
+        SV_SetClientStat(0, idx, val);
+    };
+
+    setBoth(299, 10);
+    setBoth(2301, curXP);
+    setBoth(2302, score);
+    setBoth(2303, kills);
+    if (hitLoc == HITLOC_HEAD)
+        setBoth(2308, (uint32_t)LiveStorage_GetStat(0, 2308) + 1);
+    setBoth(252, newRank);
+    setBoth(2350, newRank);
+    setBoth(2351, kRankMinXP[newRank]);
+    setBoth(2352, kRankMaxXP[newRank]);
+    setBoth(2526, newRank);
+    setBoth(2313, (uint32_t)LiveStorage_GetStat(0, 2313) + 15);
+    if (newRank >= 3) {
+        for (int u = 1; u < 200; ++u) {
+            if (LiveStorage_GetStat(0, u) == 0)
+                LiveStorage_SetStat(0, u, 1);
+        }
+        for (int f = 260; f < 280; ++f) {
+            if (LiveStorage_GetStat(0, f) == 0)
+                LiveStorage_SetStat(0, f, 1);
+        }
+    }
+    if (newRank >= 54) {
+        for (int c = 3000; c < 3090; ++c)
+            LiveStorage_SetStat(0, c, 0xFFFF);
+    }
+    LiveStorage_StatsWriteNeeded();
+    Kisak_FlushStatsNow();
+    Com_Printf(CON_CHANNEL_SYSTEM, "[KISAK_KILL_XP] +%u XP -> total=%u rank=%u\n", xpGain, curXP, newRank + 1);
+}
+
 void __cdecl player_die(
     gentity_s *self,
     gentity_s *inflictor,
@@ -136,6 +209,11 @@ void __cdecl player_die(
     SV_CheckThread();
     if (!self->client)
         MyAssertHandler(".\\game_mp\\g_combat_mp.cpp", 312, 0, "%s", "self->client");
+    if (attacker && attacker->client && attacker->s.number == 0 && self != attacker) {
+        Kisak_AwardKillXP((int)hitLoc);
+        attacker->client->sess.cs.rank = LiveStorage_GetStat(0, 2350);
+        attacker->client->sess.cs.prestige = LiveStorage_GetStat(0, 2326);
+    }
     if (Com_GetServerDObj(self->client->ps.clientNum)
         && (self->client->ps.pm_type < PM_NOCLIP || self->client->ps.pm_type == PM_LASTSTAND)
         && (self->client->ps.otherFlags & 2) == 0)
