@@ -303,6 +303,15 @@
     if (chosenName.length > 24) chosenName = [chosenName substringToIndex:24];
     [chosenName writeToFile:[[self homeSaveDir] stringByAppendingPathComponent:@"playername.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     [args addObjectsFromArray:@[@"+name", chosenName]];
+    {
+        NSString *pDir = [[self homeSaveDir] stringByAppendingPathComponent:@"players/profiles"];
+        NSArray *existingProfs = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:pDir error:nil];
+        if (!existingProfs || existingProfs.count == 0) {
+            NSString *newProfDir = [pDir stringByAppendingPathComponent:chosenName];
+            [[NSFileManager defaultManager] createDirectoryAtPath:newProfDir withIntermediateDirectories:YES attributes:nil error:nil];
+            [[chosenName stringByAppendingString:@"\n"] writeToFile:[pDir stringByAppendingPathComponent:@"active.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        }
+    }
 
     NSTask *task = [[NSTask alloc] init];
     task.executableURL = [NSURL fileURLWithPath:bin];
